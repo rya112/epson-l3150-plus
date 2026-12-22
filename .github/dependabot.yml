@@ -1,16 +1,17 @@
 version: 2
 updates:
+  # Small updates come together. Major ones come one by one, because they often need code changes.
   - package-ecosystem: gradle
     directory: /
     schedule:
       interval: monthly
     groups:
       gradle:
-        patterns: ["*"]
+        update-types: [minor, patch]
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: monthly
     groups:
       actions:
-        patterns: ["*"]
+        update-types: [minor, patch]

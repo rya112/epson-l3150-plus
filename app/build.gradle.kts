@@ -1,6 +1,5 @@
 plugins {
     alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
 }
 
@@ -8,14 +7,14 @@ val keystorePath: String? = System.getenv("L3150PLUS_KEYSTORE")
 
 android {
     namespace = "io.github.rya112.l3150plus"
-    compileSdk = 35
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "io.github.rya112.l3150plus"
         minSdk = 28
-        targetSdk = 35
-        versionCode = 6
-        versionName = "0.3.1"
+        targetSdk = 36
+        versionCode = 7
+        versionName = "0.3.2"
     }
 
     signingConfigs {
@@ -71,5 +70,5 @@ dependencies {
     implementation(libs.lifecycle.runtime)
     implementation(libs.core.ktx)
     implementation(libs.coroutines.android)
-    testImplementation(kotlin("test"))
+    testImplementation(libs.kotlin.test)
 }

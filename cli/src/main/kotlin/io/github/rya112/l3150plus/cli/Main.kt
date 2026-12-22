@@ -17,6 +17,7 @@ import io.github.rya112.l3150plus.core.Quality
 import io.github.rya112.l3150plus.core.SheetPlanner
 import io.github.rya112.l3150plus.core.Side
 import io.github.rya112.l3150plus.core.SideRenderer
+import org.apache.pdfbox.Loader
 import org.apache.pdfbox.pdmodel.PDDocument
 import org.apache.pdfbox.rendering.PDFRenderer
 import org.apache.pdfbox.rendering.RenderDestination
@@ -126,7 +127,7 @@ private fun run(args: List<String>) {
     )
     val flip = FlipProfile(reverseOrder = "--reverse-order" in options, rotateBack = "--rotate-back" in options)
 
-    PDDocument.load(input).use { document ->
+    Loader.loadPDF(input).use { document ->
         val pages = PageRange.parse(options["--pages"].orEmpty(), document.numberOfPages)
             ?: throw UsageException("invalid page range, the file has ${document.numberOfPages} pages")
         val renderer = PdfSideRenderer(document, settings.paper, flip)
