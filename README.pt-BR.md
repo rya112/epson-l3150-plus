@@ -22,7 +22,7 @@ A impressão lenta (em um só sentido) e a qualidade rascunho são opções **ex
 
 ## Frente e verso
 
-A L3150 não vira o papel sozinha. O app imprime as frentes de um lote, pede para você virar o maço e imprime os versos. O lote padrão tem 20 folhas e o máximo é 30, o limite do manual da impressora. Se uma folha atolar, só aquele lote é afetado.
+A L3150 não vira o papel sozinha. O app imprime as frentes de um lote, pede para você virar o maço e imprime os versos. A impressora recebe as páginas mais rápido do que imprime, então espere todas as folhas saírem antes de mexer no papel; o app pede essa confirmação. O lote padrão tem 20 folhas e o máximo é 30, o limite do manual da impressora. Se uma folha atolar, só aquele lote é afetado.
 
 Antes do primeiro trabalho em frente e verso, abra **Impressora > Ajuste do frente e verso** e imprima o teste de 3 folhas. Duas chaves corrigem a ordem e a direção dos versos.
 

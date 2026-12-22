@@ -50,6 +50,15 @@ class SheetPlannerTest {
     }
 
     @Test
+    fun eightPagesTwoPerSideNeedASingleTurn() {
+        val sheets = plan(8, LayoutOptions(LayoutMode.DOUBLE_SIDED, pagesPerSide = 2))
+        val passes = SheetPlanner.passes(sheets, 20, FlipProfile())
+        assertEquals(2, passes.size)
+        assertEquals(listOf(listOf<Int?>(0, 1), listOf<Int?>(4, 5)), passes[0].sides.map { it.slots })
+        assertEquals(listOf(listOf<Int?>(2, 3), listOf<Int?>(6, 7)), passes[1].sides.map { it.slots })
+    }
+
+    @Test
     fun blankBacksAreFedToKeepTheStackInOrder() {
         val passes = SheetPlanner.passes(plan(3, LayoutOptions(LayoutMode.DOUBLE_SIDED)), 20, FlipProfile(reverseOrder = true))
         assertTrue(passes[1].sides[0].isBlank)

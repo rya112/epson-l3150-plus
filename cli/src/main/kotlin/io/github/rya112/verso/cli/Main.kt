@@ -134,8 +134,8 @@ private fun run(args: List<String>) {
         passes.forEachIndexed { index, pass ->
             if (index > 0) {
                 println(
-                    if (pass.isBackPass) "Put the stack back in the feeder with the blank side facing you, then press Enter."
-                    else "Take the finished sheets out and load blank paper, then press Enter.",
+                    if (pass.isBackPass) "Wait until all ${pass.sides.size} sheets are out. Then put the stack back in the feeder with the blank side facing you, then press Enter."
+                    else "Wait until every sheet is out. Then take the finished sheets away and load blank paper, then press Enter.",
                 )
                 readlnOrNull() ?: throw IOException("Stopped before batch ${pass.batch}")
             }

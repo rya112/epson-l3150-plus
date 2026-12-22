@@ -82,7 +82,8 @@
     <string name="cancel">Cancel</string>
     <string name="batch_of">Batch %1$d of %2$d</string>
     <string name="flip_title">Turn the paper</string>
-    <string name="flip_step_1">Wait until the last sheet comes out.</string>
+    <string name="wait_text">Do not touch the paper yet. The printer already has all the pages, but it is still printing.</string>
+    <string name="wait_notification">Wait for all the sheets, then handle the paper</string>
     <string name="flip_step_2">Take the whole stack without changing its order.</string>
     <string name="flip_step_3">Turn it like the page of a book, keeping the same edge at the top.</string>
     <string name="flip_step_4">Put it back in the feeder with the blank side facing you, the same edge going in first as before.</string>
@@ -116,4 +117,15 @@
         <item quantity="one">%1$d page in the document</item>
         <item quantity="other">%1$d pages in the document</item>
     </plurals>
+    <plurals name="wait_title">
+        <item quantity="one">Wait for %1$d sheet to come out</item>
+        <item quantity="other">Wait for all %1$d sheets to come out</item>
+    </plurals>
+    <string name="wait_last_pages">Pages on the last sheet: %1$s.</string>
+    <plurals name="wait_done">
+        <item quantity="one">%1$d sheet is out</item>
+        <item quantity="other">All %1$d sheets are out</item>
+    </plurals>
+    <string name="turn_once">All fronts are printed first. You turn the whole stack once, then the backs are printed.</string>
+    <string name="turn_batches">The job is split into %1$d batches. In each one, all fronts are printed, you turn the stack, then the backs are printed.</string>
 </resources>

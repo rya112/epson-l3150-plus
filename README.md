@@ -22,7 +22,7 @@ Slow (one-direction) printing and draft quality are available as **experimental*
 
 ## Two-sided printing
 
-The L3150 cannot turn paper by itself. The app prints the fronts of a batch, asks you to turn the stack, and prints the backs. The default batch has 20 sheets and the maximum is 30, the limit in the printer manual. If a sheet jams, only that batch is affected.
+The L3150 cannot turn paper by itself. The app prints the fronts of a batch, asks you to turn the stack, and prints the backs. The printer receives pages faster than it prints them, so wait for every sheet before touching the paper; the app asks you to confirm it. The default batch has 20 sheets and the maximum is 30, the limit in the printer manual. If a sheet jams, only that batch is affected.
 
 Before the first two-sided job, open **Printer > Two-sided setup** and print the 3-sheet test. Two switches correct the order and the direction of the backs.
 

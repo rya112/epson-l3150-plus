@@ -82,7 +82,8 @@
     <string name="cancel">Cancelar</string>
     <string name="batch_of">Lote %1$d de %2$d</string>
     <string name="flip_title">Vire o papel</string>
-    <string name="flip_step_1">Espere a última folha sair.</string>
+    <string name="wait_text">Não mexa no papel ainda. A impressora já recebeu todas as páginas, mas continua imprimindo.</string>
+    <string name="wait_notification">Espere todas as folhas saírem e depois cuide do papel</string>
     <string name="flip_step_2">Pegue o maço inteiro, sem mudar a ordem.</string>
     <string name="flip_step_3">Vire como a página de um livro, mantendo a mesma borda em cima.</string>
     <string name="flip_step_4">Recoloque no alimentador com o lado em branco voltado para você, entrando primeiro a mesma borda de antes.</string>
@@ -119,4 +120,17 @@
         <item quantity="many">%1$d páginas no documento</item>
         <item quantity="other">%1$d páginas no documento</item>
     </plurals>
+    <plurals name="wait_title">
+        <item quantity="one">Espere %1$d folha sair</item>
+        <item quantity="many">Espere as %1$d folhas saírem</item>
+        <item quantity="other">Espere as %1$d folhas saírem</item>
+    </plurals>
+    <string name="wait_last_pages">Páginas na última folha: %1$s.</string>
+    <plurals name="wait_done">
+        <item quantity="one">%1$d folha já saiu</item>
+        <item quantity="many">As %1$d folhas já saíram</item>
+        <item quantity="other">As %1$d folhas já saíram</item>
+    </plurals>
+    <string name="turn_once">Primeiro saem todas as frentes. Você vira o maço inteiro uma vez e saem os versos.</string>
+    <string name="turn_batches">A impressão será dividida em %1$d lotes. Em cada um, saem todas as frentes, você vira o maço e saem os versos.</string>
 </resources>

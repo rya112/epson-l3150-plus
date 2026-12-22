@@ -59,7 +59,7 @@ class PrintService : Service() {
         val text = when (state) {
             is PrintState.Printing -> getString(R.string.progress_sent, state.sent, state.pass.sides.size)
             is PrintState.WaitingForPaper ->
-                getString(if (state.next.isBackPass) R.string.flip_title else R.string.reload_title)
+                getString(R.string.wait_notification)
             is PrintState.Stopped -> getString(R.string.stopped_title)
             else -> ""
         }

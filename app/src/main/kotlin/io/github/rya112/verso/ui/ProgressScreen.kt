@@ -33,12 +33,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.rya112.verso.MainViewModel
@@ -59,7 +61,7 @@ fun ProgressScreen(state: PrintState, model: MainViewModel) {
         ) {
             when (state) {
                 is PrintState.Printing -> Printing(state, model)
-                is PrintState.WaitingForPaper -> if (state.next.isBackPass) Flip(state.next, model) else Reload(state.next, model)
+                is PrintState.WaitingForPaper -> WaitingForPaper(state, model)
                 is PrintState.Stopped -> Stopped(state, model)
                 PrintState.Finished -> {
                     Title(stringResource(R.string.finished_title))
@@ -95,12 +97,41 @@ private fun ColumnScope.Printing(state: PrintState.Printing, model: MainViewMode
     TextButton(model::cancel, Modifier.align(Alignment.CenterHorizontally)) { Text(stringResource(R.string.cancel)) }
 }
 
+/** The paper instructions only appear after the user confirms that every sheet came out. */
+@Composable
+private fun ColumnScope.WaitingForPaper(state: PrintState.WaitingForPaper, model: MainViewModel) {
+    var allOut by remember(state) { mutableStateOf(false) }
+    when {
+        !allOut -> SheetsComingOut(state.printed, model) { allOut = true }
+        state.next.isBackPass -> Flip(state.next, model)
+        else -> Reload(state.next, model)
+    }
+}
+
+@Composable
+private fun ColumnScope.SheetsComingOut(printed: Pass, model: MainViewModel, onAllOut: () -> Unit) {
+    val count = printed.sides.size
+    BatchLabel(printed)
+    Title(pluralStringResource(R.plurals.wait_title, count, count))
+    LinearProgressIndicator(Modifier.fillMaxWidth())
+    Text(stringResource(R.string.wait_text), style = MaterialTheme.typography.bodyLarge)
+    val lastPages = printed.sides.last().slots.filterNotNull().map { it + 1 }
+    if (lastPages.isNotEmpty()) {
+        Text(
+            stringResource(R.string.wait_last_pages, lastPages.joinToString()),
+            style = MaterialTheme.typography.bodyLarge,
+        )
+    }
+    MainButton(pluralStringResource(R.plurals.wait_done, count, count), onAllOut)
+    TextButton(model::dismiss, Modifier.align(Alignment.CenterHorizontally)) { Text(stringResource(R.string.stop_here)) }
+}
+
 @Composable
 private fun ColumnScope.Flip(next: Pass, model: MainViewModel) {
     BatchLabel(next)
     Title(stringResource(R.string.flip_title))
     TurningSheet(Modifier.align(Alignment.CenterHorizontally))
-    listOf(R.string.flip_step_1, R.string.flip_step_2, R.string.flip_step_3, R.string.flip_step_4)
+    listOf(R.string.flip_step_2, R.string.flip_step_3, R.string.flip_step_4)
         .forEachIndexed { i, step -> Text("${i + 1}. ${stringResource(step)}", style = MaterialTheme.typography.bodyLarge) }
     MainButton(stringResource(R.string.flip_continue), model::continueJob)
     TextButton(model::dismiss, Modifier.align(Alignment.CenterHorizontally)) { Text(stringResource(R.string.stop_here)) }
