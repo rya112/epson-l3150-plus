@@ -4,7 +4,7 @@
 
 Android app that prints PDFs and photos on the **Epson L3150**, with guided two-sided printing and booklets. It works on the local network or over a USB cable, with no account, ads or cloud.
 
-> **Status: early version.** The print stream matches the reference driver byte for byte in the tested cases, but the app has not been validated on a physical printer yet. Reports are welcome.
+> **Status: early version.** Two-sided and slow printing were confirmed on a real L3150 over USB. Wi-Fi, booklets and photo paper still need reports from real printers.
 
 This is an independent project. It is not affiliated with or endorsed by Seiko Epson Corporation. Epson is a trademark of its owner, mentioned only to state compatibility.
 
@@ -13,12 +13,13 @@ This is an independent project. It is not affiliated with or endorsed by Seiko E
 - Two-sided printing in batches, with instructions for turning the paper
 - Booklets, in one fold or several
 - 1, 2 or 4 pages per side, page ranges, copies and shades of gray
-- Standard and high quality, several paper types and sizes
+- Automatic, portrait or landscape orientation
+- Standard, high and slow (one-direction) printing, several paper types and sizes
 - Preview of every side before printing
 - Continues from the right sheet after a jam or a dropped connection
 - English and Brazilian Portuguese
 
-Slow (one-direction) printing and draft quality are available as **experimental** options. Borderless printing, scanning and ink levels are not supported yet.
+Draft quality is an **experimental** option. Borderless printing, scanning and ink levels are not supported yet.
 
 ## Two-sided printing
 

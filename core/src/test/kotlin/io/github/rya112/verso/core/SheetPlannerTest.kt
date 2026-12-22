@@ -59,6 +59,18 @@ class SheetPlannerTest {
     }
 
     @Test
+    fun chosenOrientationWinsOverThePages() {
+        for (perSide in listOf(1, 2, 4)) for (pagesAreLandscape in listOf(false, true)) {
+            fun sides(orientation: Orientation) = SheetPlanner.sheets(
+                (0..7).toList(), LayoutOptions(LayoutMode.DOUBLE_SIDED, perSide, orientation = orientation),
+            ) { pagesAreLandscape }.flatMap { listOfNotNull(it.front, it.back) }
+            assertTrue(sides(Orientation.PORTRAIT).none { it.landscape || it.turnPages })
+            assertTrue(sides(Orientation.LANDSCAPE).all { it.landscape && !it.turnPages })
+            assertTrue(sides(Orientation.AUTO).all { it.landscape == (pagesAreLandscape xor (perSide == 2)) && it.turnPages })
+        }
+    }
+
+    @Test
     fun blankBacksAreFedToKeepTheStackInOrder() {
         val passes = SheetPlanner.passes(plan(3, LayoutOptions(LayoutMode.DOUBLE_SIDED)), 20, FlipProfile(reverseOrder = true))
         assertTrue(passes[1].sides[0].isBlank)

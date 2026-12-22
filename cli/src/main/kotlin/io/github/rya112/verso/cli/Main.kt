@@ -6,6 +6,7 @@ import io.github.rya112.verso.core.LayoutMode
 import io.github.rya112.verso.core.LayoutOptions
 import io.github.rya112.verso.core.Media
 import io.github.rya112.verso.core.NetworkPrinter
+import io.github.rya112.verso.core.Orientation
 import io.github.rya112.verso.core.PageRange
 import io.github.rya112.verso.core.Paper
 import io.github.rya112.verso.core.Pass
@@ -42,6 +43,7 @@ target (pick one):
 options:
   --mode MODE          single (default), duplex or booklet
   --per-side N         1, 2 or 4 pages per side
+  --orientation O      auto (default), portrait or landscape
   --fold N             booklet: sheets folded together (0 = all)
   --pages RANGE        e.g. 1-3,7,10-
   --copies N
@@ -50,7 +52,7 @@ options:
   --media TYPE         ${"$"}MEDIA
   --quality Q          draft, standard or high
   --gray               no colour
-  --slow               one-direction printing (experimental)
+  --slow               one-direction printing
   --reverse-order      the flipped stack feeds from the last sheet
   --rotate-back        turn the second side upside down
 """
@@ -78,7 +80,7 @@ private fun run(args: List<String>) {
     if (args.isEmpty() || "--help" in args) return println(usage())
     val flags = setOf("--gray", "--slow", "--reverse-order", "--rotate-back")
     val valued = setOf(
-        "--host", "--usb", "--output", "--preview", "--mode", "--per-side", "--fold", "--pages",
+        "--host", "--usb", "--output", "--preview", "--mode", "--per-side", "--orientation", "--fold", "--pages",
         "--copies", "--batch", "--paper", "--media", "--quality",
     )
     val options = mutableMapOf<String, String>()
@@ -118,6 +120,7 @@ private fun run(args: List<String>) {
             else -> throw UsageException("unknown mode ${options["--mode"]}")
         },
         pagesPerSide = number("--per-side", 1, 1..4).also { if (it == 3) throw UsageException("--per-side must be 1, 2 or 4") },
+        orientation = choice(options["--orientation"], Orientation.AUTO),
         copies = number("--copies", 1, 1..99),
         sheetsPerFold = number("--fold", 0, 0..30),
     )

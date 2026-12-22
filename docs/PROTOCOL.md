@@ -20,7 +20,7 @@ Each command is `ESC`, a group letter, a **little-endian** 32-bit payload length
 | Command | Payload |
 | --- | --- |
 | `q setq` | media, quality (0 draft, 1 standard, 2 high), grayscale (0/1), brightness, contrast, saturation (signed bytes), palette type, palette size (16 bits) |
-| `j setj` | paper width and height (32 bits each), top and left margins (16 bits each), printable width and height (32 bits each), resolution (0 = 360 dpi), head direction |
+| `j setj` | paper width and height (32 bits each), top and left margins (16 bits each), printable width and height (32 bits each), resolution (0 = 360 dpi), head direction (0 = both ways, 1 = one way; the latter confirmed on a printer) |
 | `p sttp` | empty |
 | `p setn` | 1 when more pages follow, 0 on the last page |
 | `d dsnd` | x offset, row (16 bits each), compression (0/1), data length (16 bits), data |
@@ -35,7 +35,6 @@ Works on whole pixels. A control byte `n` below 128 is followed by `n + 1` liter
 
 ## Not confirmed
 
-- **Head direction:** the reference output always had 0. The app sends 1 for slow printing, on the assumption that it means one-direction printing.
 - **Draft on plain paper:** value 0 was only seen with photo paper.
 
-If you test either of them on a real printer, please open an issue with the result.
+If you test it on a real printer, please open an issue with the result.

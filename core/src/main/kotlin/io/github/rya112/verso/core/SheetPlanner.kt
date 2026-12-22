@@ -2,11 +2,20 @@ package io.github.rya112.verso.core
 
 enum class LayoutMode { SINGLE_SIDED, DOUBLE_SIDED, BOOKLET }
 
+/** How a side is read. AUTO follows the pages and turns them to use the paper best. */
+enum class Orientation { AUTO, PORTRAIT, LANDSCAPE }
+
 /**
  * One face of a sheet. [slots] holds zero-based document pages in reading order; null is an
  * empty slot. A side with no pages at all is fed through the printer blank.
  */
-data class Side(val slots: List<Int?>, val landscape: Boolean, val isBack: Boolean) {
+data class Side(
+    val slots: List<Int?>,
+    val landscape: Boolean,
+    val isBack: Boolean,
+    /** Pages lying across their slot may be turned. False keeps them upright, only scaled. */
+    val turnPages: Boolean = true,
+) {
     val isBlank: Boolean get() = slots.all { it == null }
 }
 
@@ -17,6 +26,8 @@ data class LayoutOptions(
     /** 1, 2 or 4. Ignored for booklets, which always have two pages per side. */
     val pagesPerSide: Int = 1,
     val copies: Int = 1,
+    /** Ignored for booklets, which are always landscape. */
+    val orientation: Orientation = Orientation.AUTO,
     /** Sheets folded together in a booklet; 0 puts the whole document in one fold. */
     val sheetsPerFold: Int = 0,
 ) {
@@ -82,8 +93,13 @@ object SheetPlanner {
         val groups = pages.chunked(n) { chunk -> List(n) { chunk.getOrNull(it) } }
         fun side(slots: List<Int?>, back: Boolean): Side {
             val sourceLandscape = slots.firstNotNullOfOrNull { it }?.let(isLandscape) ?: false
-            // Two pages share a side by turning the sheet; one or four keep the page direction.
-            return Side(slots, landscape = sourceLandscape xor (n == 2), isBack = back)
+            val landscape = when (options.orientation) {
+                // Two pages share a side by turning the sheet; one or four keep the page direction.
+                Orientation.AUTO -> sourceLandscape xor (n == 2)
+                Orientation.PORTRAIT -> false
+                Orientation.LANDSCAPE -> true
+            }
+            return Side(slots, landscape, isBack = back, turnPages = options.orientation == Orientation.AUTO)
         }
         if (!duplex) return groups.map { Sheet(side(it, false), null) }
         return groups.chunked(2) { pair -> Sheet(side(pair[0], false), pair.getOrNull(1)?.let { side(it, true) }) }

@@ -15,8 +15,8 @@
     <string name="close">Fechar documento</string>
     <string name="back">Voltar</string>
     <string name="print">Imprimir</string>
-    <string name="sheet_front">Folha %1$d, frente</string>
-    <string name="sheet_back">Folha %1$d, verso</string>
+    <string name="sheet_front">Folha %1$d de %2$d, frente</string>
+    <string name="sheet_back">Folha %1$d de %2$d, verso</string>
     <string name="layout">Formato</string>
     <string name="mode_single">Só frente</string>
     <string name="mode_double">Frente e verso</string>
@@ -24,7 +24,7 @@
     <string name="booklet_hint">As páginas são reordenadas para você dobrar o maço ao meio.</string>
     <string name="fold_label">Folhas por caderno</string>
     <string name="fold_all">Todas juntas</string>
-    <string name="pages_per_side">Páginas por lado</string>
+    <string name="pages_per_side">Por lado</string>
     <string name="batch_size">Folhas por lote</string>
     <string name="batch_hint">Você vira o papel uma vez por lote. Se uma folha atolar, só aquele lote é afetado.</string>
     <string name="batch_legal">No frente e verso, o alimentador aceita uma folha Legal por vez.</string>
@@ -33,15 +33,14 @@
     <string name="range_placeholder">Todas, ou 1-3, 7, 10-</string>
     <string name="range_invalid">Use números de 1 a %1$d, como 1-3, 7</string>
     <string name="copies">Cópias</string>
-    <string name="paper_and_quality">Papel e qualidade</string>
     <string name="paper_letter">Carta</string>
     <string name="paper_legal">Legal</string>
     <string name="quality">Qualidade</string>
     <string name="quality_standard">Padrão</string>
     <string name="quality_high">Alta</string>
-    <string name="quality_draft">Rascunho (experimental)</string>
+    <string name="quality_draft">Rascunho</string>
     <string name="grayscale">Tons de cinza</string>
-    <string name="slow">Impressão lenta (experimental)</string>
+    <string name="slow">Impressão lenta</string>
     <string name="slow_hint">A cabeça imprime em um só sentido, o que pode corrigir linhas desalinhadas.</string>
     <string name="media">Tipo de papel</string>
     <string name="media_plain">Comum</string>
@@ -49,8 +48,6 @@
     <string name="media_matte">Fosco</string>
     <string name="media_envelope">Envelope</string>
     <string name="media_two_sided">Frente e verso só funciona com papel comum.</string>
-    <string name="more_options">Mais opções</string>
-    <string name="fewer_options">Menos opções</string>
     <string name="connection">Conexão</string>
     <string name="usb_connected">Impressora conectada</string>
     <string name="usb_nothing">O celular não vê nada na porta USB. Ligue a impressora, confira se o adaptador é OTG e procure uma opção OTG nas configurações do celular.</string>
@@ -81,12 +78,9 @@
     <string name="progress_hint">A impressora fica um pouco atrás. Você pode bloquear o celular.</string>
     <string name="cancel">Cancelar</string>
     <string name="batch_of">Lote %1$d de %2$d</string>
-    <string name="flip_title">Vire o papel</string>
+    <string name="flip_title">Vire o maço inteiro</string>
     <string name="wait_text">Não mexa no papel ainda. A impressora já recebeu todas as páginas, mas continua imprimindo.</string>
     <string name="wait_notification">Espere todas as folhas saírem e depois cuide do papel</string>
-    <string name="flip_step_2">Pegue o maço inteiro, sem mudar a ordem.</string>
-    <string name="flip_step_3">Vire como a página de um livro, mantendo a mesma borda em cima.</string>
-    <string name="flip_step_4">Recoloque no alimentador com o lado em branco voltado para você, entrando primeiro a mesma borda de antes.</string>
     <string name="flip_continue">Imprimir os versos</string>
     <string name="reload_title">Coloque papel em branco</string>
     <string name="reload_text">Separe as folhas prontas e coloque pelo menos %1$d folhas em branco.</string>
@@ -133,4 +127,36 @@
     </plurals>
     <string name="turn_once">Primeiro saem todas as frentes. Você vira o maço inteiro uma vez e saem os versos.</string>
     <string name="turn_batches">A impressão será dividida em %1$d lotes. Em cada um, saem todas as frentes, você vira o maço e saem os versos.</string>
+    <string name="previous_sheet">Folha anterior</string>
+    <string name="next_sheet">Próxima folha</string>
+    <string name="show_back">Ver o verso</string>
+    <string name="show_front">Ver a frente</string>
+    <string name="blank_side">Em branco</string>
+    <string name="front">Frente</string>
+    <string name="back_side">Verso</string>
+    <string name="orientation">Orientação</string>
+    <string name="orientation_auto">Auto</string>
+    <string name="orientation_portrait">Retrato</string>
+    <string name="orientation_landscape">Paisagem</string>
+    <string name="orientation_auto_hint">Segue o documento e gira as páginas quando isso aproveita melhor o papel.</string>
+    <string name="orientation_fixed_hint">Todos os lados usam esta direção. As páginas ficam de pé e são reduzidas para caber.</string>
+    <string name="paper">Papel</string>
+    <string name="all_pages">Todas</string>
+    <string name="draft_hint">Experimental: ainda não confirmado em papel comum.</string>
+    <string name="step_fronts">Imprimir as frentes</string>
+    <string name="step_fronts_sent">Frentes enviadas, saindo agora</string>
+    <string name="step_turn">Virar o maço</string>
+    <string name="step_backs">Imprimir os versos</string>
+    <string name="step_backs_sent">Versos enviados, saindo agora</string>
+    <string name="report_problem">Algo deu errado</string>
+    <string name="problem_reported">Separe as folhas que saíram erradas.</string>
+    <string name="flip_printed">Impresso</string>
+    <string name="flip_step_turn">Gire como a página de um livro.</string>
+    <string name="flip_step_edge">Mantenha em cima a mesma borda, a amarela no desenho.</string>
+    <string name="flip_step_load">Recoloque com o lado em branco voltado para você.</string>
+    <plurals name="flip_text">
+        <item quantity="one">%1$d folha, como saiu.</item>
+        <item quantity="many">As %1$d folhas juntas, na ordem em que saíram.</item>
+        <item quantity="other">As %1$d folhas juntas, na ordem em que saíram.</item>
+    </plurals>
 </resources>

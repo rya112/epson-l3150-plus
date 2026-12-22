@@ -20,7 +20,7 @@ Cada comando é formado por `ESC`, uma letra de grupo, o tamanho do conteúdo em
 | Comando | Conteúdo |
 | --- | --- |
 | `q setq` | papel, qualidade (0 rascunho, 1 padrão, 2 alta), tons de cinza (0/1), brilho, contraste, saturação (bytes com sinal), tipo de paleta, tamanho da paleta (16 bits) |
-| `j setj` | largura e altura do papel (32 bits cada), margens superior e esquerda (16 bits cada), largura e altura imprimíveis (32 bits cada), resolução (0 = 360 dpi), sentido da cabeça |
+| `j setj` | largura e altura do papel (32 bits cada), margens superior e esquerda (16 bits cada), largura e altura imprimíveis (32 bits cada), resolução (0 = 360 dpi), sentido da cabeça (0 = nos dois sentidos, 1 = em um só; este confirmado em uma impressora) |
 | `p sttp` | vazio |
 | `p setn` | 1 quando há mais páginas, 0 na última |
 | `d dsnd` | deslocamento x, linha (16 bits cada), compressão (0/1), tamanho dos dados (16 bits), dados |
@@ -35,7 +35,6 @@ Trabalha com pixels inteiros. Um byte de controle `n` menor que 128 é seguido p
 
 ## Não confirmado
 
-- **Sentido da cabeça:** a saída de referência sempre trouxe 0. O app envia 1 na impressão lenta, supondo que signifique impressão em um só sentido.
 - **Rascunho em papel comum:** o valor 0 só apareceu com papel fotográfico.
 
-Se você testar algum deles em uma impressora real, abra uma issue com o resultado.
+Se você testar isso em uma impressora real, abra uma issue com o resultado.

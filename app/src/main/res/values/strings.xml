@@ -15,8 +15,8 @@
     <string name="close">Close document</string>
     <string name="back">Back</string>
     <string name="print">Print</string>
-    <string name="sheet_front">Sheet %1$d, front</string>
-    <string name="sheet_back">Sheet %1$d, back</string>
+    <string name="sheet_front">Sheet %1$d of %2$d, front</string>
+    <string name="sheet_back">Sheet %1$d of %2$d, back</string>
     <string name="layout">Layout</string>
     <string name="mode_single">One side</string>
     <string name="mode_double">Two sides</string>
@@ -24,7 +24,7 @@
     <string name="booklet_hint">Pages are reordered so that you can fold the stack in the middle.</string>
     <string name="fold_label">Sheets in each fold</string>
     <string name="fold_all">All together</string>
-    <string name="pages_per_side">Pages on each side</string>
+    <string name="pages_per_side">Per side</string>
     <string name="batch_size">Sheets per batch</string>
     <string name="batch_hint">You turn the paper once per batch. If a sheet jams, only that batch is affected.</string>
     <string name="batch_legal">The feeder takes one Legal sheet at a time for two-sided printing.</string>
@@ -33,15 +33,14 @@
     <string name="range_placeholder">All, or 1-3, 7, 10-</string>
     <string name="range_invalid">Use numbers from 1 to %1$d, such as 1-3, 7</string>
     <string name="copies">Copies</string>
-    <string name="paper_and_quality">Paper and quality</string>
     <string name="paper_letter">Letter</string>
     <string name="paper_legal">Legal</string>
     <string name="quality">Quality</string>
     <string name="quality_standard">Standard</string>
     <string name="quality_high">High</string>
-    <string name="quality_draft">Draft (experimental)</string>
+    <string name="quality_draft">Draft</string>
     <string name="grayscale">Shades of gray</string>
-    <string name="slow">Slow printing (experimental)</string>
+    <string name="slow">Slow printing</string>
     <string name="slow_hint">The print head only prints in one direction, which can fix misaligned lines.</string>
     <string name="media">Paper type</string>
     <string name="media_plain">Plain</string>
@@ -49,8 +48,6 @@
     <string name="media_matte">Matte</string>
     <string name="media_envelope">Envelope</string>
     <string name="media_two_sided">Two-sided printing works on plain paper only.</string>
-    <string name="more_options">More options</string>
-    <string name="fewer_options">Fewer options</string>
     <string name="connection">Connection</string>
     <string name="usb_connected">Printer connected</string>
     <string name="usb_nothing">The phone sees nothing on the USB port. Turn the printer on, check that the adapter is OTG and look for an OTG switch in the phone settings.</string>
@@ -81,12 +78,9 @@
     <string name="progress_hint">The printer runs a little behind. You can lock the phone.</string>
     <string name="cancel">Cancel</string>
     <string name="batch_of">Batch %1$d of %2$d</string>
-    <string name="flip_title">Turn the paper</string>
+    <string name="flip_title">Turn the whole stack</string>
     <string name="wait_text">Do not touch the paper yet. The printer already has all the pages, but it is still printing.</string>
     <string name="wait_notification">Wait for all the sheets, then handle the paper</string>
-    <string name="flip_step_2">Take the whole stack without changing its order.</string>
-    <string name="flip_step_3">Turn it like the page of a book, keeping the same edge at the top.</string>
-    <string name="flip_step_4">Put it back in the feeder with the blank side facing you, the same edge going in first as before.</string>
     <string name="flip_continue">Print the backs</string>
     <string name="reload_title">Load blank paper</string>
     <string name="reload_text">Set the finished sheets aside and load %1$d or more blank sheets.</string>
@@ -128,4 +122,35 @@
     </plurals>
     <string name="turn_once">All fronts are printed first. You turn the whole stack once, then the backs are printed.</string>
     <string name="turn_batches">The job is split into %1$d batches. In each one, all fronts are printed, you turn the stack, then the backs are printed.</string>
+    <string name="previous_sheet">Previous sheet</string>
+    <string name="next_sheet">Next sheet</string>
+    <string name="show_back">See the back</string>
+    <string name="show_front">See the front</string>
+    <string name="blank_side">Blank</string>
+    <string name="front">Front</string>
+    <string name="back_side">Back</string>
+    <string name="orientation">Orientation</string>
+    <string name="orientation_auto">Auto</string>
+    <string name="orientation_portrait">Portrait</string>
+    <string name="orientation_landscape">Landscape</string>
+    <string name="orientation_auto_hint">Follows the document and turns pages when that uses the paper better.</string>
+    <string name="orientation_fixed_hint">All sides use this direction. Pages stay upright and are reduced to fit.</string>
+    <string name="paper">Paper</string>
+    <string name="all_pages">All</string>
+    <string name="draft_hint">Experimental: not confirmed on plain paper yet.</string>
+    <string name="step_fronts">Print the fronts</string>
+    <string name="step_fronts_sent">Fronts sent, coming out now</string>
+    <string name="step_turn">Turn the stack</string>
+    <string name="step_backs">Print the backs</string>
+    <string name="step_backs_sent">Backs sent, coming out now</string>
+    <string name="report_problem">Something went wrong</string>
+    <string name="problem_reported">Set aside the sheets that came out wrong.</string>
+    <string name="flip_printed">Printed</string>
+    <string name="flip_step_turn">Turn it like the page of a book.</string>
+    <string name="flip_step_edge">Keep the same edge at the top, the yellow one in the drawing.</string>
+    <string name="flip_step_load">Put it back with the blank side facing you.</string>
+    <plurals name="flip_text">
+        <item quantity="one">%1$d sheet, as it came out.</item>
+        <item quantity="other">All %1$d sheets together, in the order they came out.</item>
+    </plurals>
 </resources>
