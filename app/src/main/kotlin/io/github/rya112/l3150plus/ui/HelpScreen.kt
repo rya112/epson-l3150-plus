@@ -172,7 +172,7 @@ private fun GuideScreen(guide: Guide, model: MainViewModel, onOpen: (Guide) -> U
     var index by rememberSaveable(guide) { mutableIntStateOf(0) }
     val step = guide.steps[index]
     val last = index == guide.steps.lastIndex
-    val back = { if (index > 0) index-- else onClose() }
+    val back: () -> Unit = { if (index > 0) index -= 1 else onClose() }
     Page(stringResource(guide.title), back) {
         LinearProgressIndicator(progress = { (index + 1f) / guide.steps.size }, Modifier.fillMaxWidth())
         Text(stringResource(R.string.step_of, index + 1, guide.steps.size), style = MaterialTheme.typography.labelLarge)
