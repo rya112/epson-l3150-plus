@@ -41,6 +41,7 @@ android {
         }
     }
 
+    testOptions { unitTests { isIncludeAndroidResources = true } }
     buildFeatures {
         compose = true
     }
@@ -66,4 +67,9 @@ dependencies {
     implementation(libs.lifecycle.runtime)
     implementation(libs.core.ktx)
     implementation(libs.coroutines.android)
+    testImplementation("org.robolectric:robolectric:4.14.1")
+    testImplementation("junit:junit:4.13.2")
+    testImplementation(platform(libs.compose.bom))
+    testImplementation("androidx.compose.ui:ui-test-junit4")
+    debugImplementation("androidx.compose.ui:ui-test-manifest")
 }
