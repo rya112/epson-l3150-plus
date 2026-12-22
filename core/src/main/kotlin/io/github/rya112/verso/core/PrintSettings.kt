@@ -50,7 +50,6 @@ data class PrintSettings(
     val grayscale: Boolean = false,
     /**
      * Prints in one head direction only: slower, with better vertical alignment.
-     * Experimental: the protocol field is inferred, see docs/PROTOCOL.md.
      */
     val slow: Boolean = false,
 )

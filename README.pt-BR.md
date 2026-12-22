@@ -4,7 +4,7 @@
 
 App Android que imprime PDFs e fotos na **Epson L3150**, com frente e verso guiado e livretos. Funciona na rede local ou por cabo USB, sem conta, anúncios ou nuvem.
 
-> **Situação: versão inicial.** Os dados enviados são idênticos, byte a byte, aos do driver de referência nos casos testados, mas o app ainda não foi validado em uma impressora física. Relatos são bem-vindos.
+> **Situação: versão inicial.** Frente e verso e impressão lenta foram confirmados em uma L3150 real por USB. Wi-Fi, livreto e papel fotográfico ainda precisam de relatos com impressoras reais.
 
 Este é um projeto independente. Não é afiliado à Seiko Epson Corporation nem endossado por ela. Epson é marca de sua proprietária, citada apenas para indicar compatibilidade.
 
@@ -13,12 +13,13 @@ Este é um projeto independente. Não é afiliado à Seiko Epson Corporation nem
 - Frente e verso em lotes, com instruções para virar o papel
 - Livretos, em um caderno ou em vários
 - 1, 2 ou 4 páginas por lado, intervalo de páginas, cópias e tons de cinza
-- Qualidade padrão e alta, vários tipos e tamanhos de papel
+- Orientação automática, retrato ou paisagem
+- Impressão padrão, alta e lenta (em um só sentido), vários tipos e tamanhos de papel
 - Prévia de cada lado antes de imprimir
 - Continua da folha certa depois de um atolamento ou queda de conexão
 - Português do Brasil e inglês
 
-A impressão lenta (em um só sentido) e a qualidade rascunho são opções **experimentais**. Impressão sem bordas, scanner e nível de tinta ainda não são suportados.
+A qualidade rascunho é uma opção **experimental**. Impressão sem bordas, scanner e nível de tinta ainda não são suportados.
 
 ## Frente e verso
 

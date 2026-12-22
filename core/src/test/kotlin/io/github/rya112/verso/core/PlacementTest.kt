@@ -41,10 +41,22 @@ class PlacementTest {
     }
 
     @Test
+    fun uprightPagesAreNotTurned() {
+        // A portrait page on a landscape side: its top must face the reading direction.
+        val front = Side(listOf(0), landscape = true, isBack = false, turnPages = false)
+        assertEquals("right", locate(front, 0).second)
+        assertEquals("left", locate(front.copy(isBack = true), 0).second)
+        // Two pages on a portrait side are stacked, the first one on top.
+        val stacked = Side(listOf(0, 1), landscape = false, isBack = false, turnPages = false)
+        assertEquals("top", locate(stacked, 0).second)
+        assertTrue(locate(stacked, 0).first.second < locate(stacked, 1).first.second)
+    }
+
+    @Test
     fun pagesStayInsideTheirSlot() {
         for (count in listOf(1, 2, 4)) for (landscape in listOf(false, true)) for (back in listOf(false, true)) {
             for ((pw, ph) in listOf(595.0 to 842.0, 842.0 to 595.0, 500.0 to 500.0, 100.0 to 2000.0)) {
-                val side = Side(List(count) { it }, landscape, back)
+                val side = Side(List(count) { it }, landscape, back, turnPages = pw < 600)
                 val placement = Placement(w, h, FlipProfile(rotateBack = back))
                 for (slot in 0 until count) {
                     val t = placement.transform(side, slot, pw, ph)

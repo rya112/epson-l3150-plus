@@ -5,28 +5,25 @@ import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.keyframes
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material3.Button
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -38,14 +35,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.rya112.verso.MainViewModel
 import io.github.rya112.verso.R
 import io.github.rya112.verso.core.Pass
+import io.github.rya112.verso.printer.JobRequest
 import io.github.rya112.verso.printer.PrintState
 import io.github.rya112.verso.printer.Problem
 
@@ -54,23 +50,13 @@ fun ProgressScreen(state: PrintState, model: MainViewModel) {
     // Leaving would hide a job that still needs an answer, so back does nothing here.
     BackHandler {}
     AskForNotifications()
-    Scaffold { padding ->
-        Column(
-            Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            when (state) {
-                is PrintState.Printing -> Printing(state, model)
-                is PrintState.WaitingForPaper -> WaitingForPaper(state, model)
-                is PrintState.Stopped -> Stopped(state, model)
-                PrintState.Finished -> {
-                    Title(stringResource(R.string.finished_title))
-                    Hint(stringResource(R.string.finished_hint))
-                    MainButton(stringResource(R.string.done), model::dismiss)
-                }
-                PrintState.Idle -> Unit
-            }
-        }
+    val job = model.currentJob ?: return
+    when (state) {
+        is PrintState.Printing -> Printing(state, job, model)
+        is PrintState.WaitingForPaper -> WaitingForPaper(state, job, model)
+        is PrintState.Stopped -> Stopped(state, job, model)
+        is PrintState.Finished -> Finished(state, job, model)
+        PrintState.Idle -> Unit
     }
 }
 
@@ -81,80 +67,156 @@ private fun AskForNotifications() {
     LaunchedEffect(Unit) { launcher.launch(Manifest.permission.POST_NOTIFICATIONS) }
 }
 
+/** Title on top, scrolling content in the middle, actions always in reach at the bottom. */
 @Composable
-private fun ColumnScope.Printing(state: PrintState.Printing, model: MainViewModel) {
-    val total = state.pass.sides.size
-    BatchLabel(state.pass)
-    Title(stringResource(if (state.pass.isBackPass) R.string.printing_backs else R.string.printing_fronts))
-    if (state.connecting) {
-        LinearProgressIndicator(Modifier.fillMaxWidth())
-        Hint(stringResource(R.string.connecting))
-    } else {
-        LinearProgressIndicator(progress = { state.sent.toFloat() / total }, Modifier.fillMaxWidth())
-        Text(stringResource(R.string.progress_sent, state.sent, total))
-        Hint(stringResource(R.string.progress_hint))
+private fun Frame(
+    pass: Pass,
+    title: String,
+    text: String,
+    actions: @Composable ColumnScope.() -> Unit,
+    content: LazyListScope.() -> Unit,
+) {
+    Column(Modifier.fillMaxSize()) {
+        Surface(color = MaterialTheme.colorScheme.surface) {
+            Column(
+                Modifier.fillMaxWidth()
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
+                    .padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                if (pass.batchCount > 1) {
+                    Text(
+                        stringResource(R.string.batch_of, pass.batch, pass.batchCount),
+                        style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+                Text(title, style = MaterialTheme.typography.headlineMedium)
+                Hint(text)
+            }
+        }
+        Surface(Modifier.weight(1f), color = MaterialTheme.colorScheme.surfaceContainer) {
+            Column(
+                Modifier.fillMaxSize()
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)),
+            ) {
+                LazyColumn(
+                    Modifier.weight(1f), contentPadding = PaddingValues(20.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp), content = content,
+                )
+                Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = 12.dp), content = actions)
+            }
+        }
     }
-    TextButton(model::cancel, Modifier.align(Alignment.CenterHorizontally)) { Text(stringResource(R.string.cancel)) }
+}
+
+@Composable
+private fun ColumnScope.SecondaryButton(text: Int, onClick: () -> Unit) =
+    TextButton(onClick, Modifier.align(Alignment.CenterHorizontally)) { Text(stringResource(text)) }
+
+@Composable
+fun MainButton(text: String, onClick: () -> Unit) =
+    Button(onClick, Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+        Text(text, style = MaterialTheme.typography.titleMedium)
+    }
+
+/** The three stages of a two-sided batch. Nothing to show for one-sided jobs. */
+private fun LazyListScope.stages(job: JobRequest, pass: Pass, sending: Boolean) {
+    if (job.passes.none { it.batch == pass.batch && it.isBackPass }) return
+    item {
+        val fronts = if (sending || pass.isBackPass) R.string.step_fronts else R.string.step_fronts_sent
+        val backs = if (sending || !pass.isBackPass) R.string.step_backs else R.string.step_backs_sent
+        Steps(
+            listOf(stringResource(fronts), stringResource(R.string.step_turn), stringResource(backs)),
+            current = if (pass.isBackPass) 2 else 0,
+        )
+    }
+}
+
+@Composable
+private fun Printing(state: PrintState.Printing, job: JobRequest, model: MainViewModel) {
+    val total = state.pass.sides.size
+    Frame(
+        state.pass,
+        title = stringResource(if (state.pass.isBackPass) R.string.printing_backs else R.string.printing_fronts),
+        text = stringResource(if (state.connecting) R.string.connecting else R.string.progress_hint),
+        actions = { SecondaryButton(R.string.cancel, model::cancel) },
+    ) {
+        item {
+            if (state.connecting) {
+                LinearProgressIndicator(Modifier.fillMaxWidth())
+            } else {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    LinearProgressIndicator(progress = { state.sent.toFloat() / total }, Modifier.fillMaxWidth())
+                    Text(stringResource(R.string.progress_sent, state.sent, total))
+                }
+            }
+        }
+        batchMap(BatchMap.of(job, state.pass, state.sent))
+        stages(job, state.pass, sending = true)
+    }
 }
 
 /** The paper instructions only appear after the user confirms that every sheet came out. */
 @Composable
-private fun ColumnScope.WaitingForPaper(state: PrintState.WaitingForPaper, model: MainViewModel) {
+private fun WaitingForPaper(state: PrintState.WaitingForPaper, job: JobRequest, model: MainViewModel) {
     var allOut by remember(state) { mutableStateOf(false) }
-    when {
-        !allOut -> SheetsComingOut(state.printed, model) { allOut = true }
-        state.next.isBackPass -> Flip(state.next, model)
-        else -> Reload(state.next, model)
+    val count = state.printed.sides.size
+    if (allOut && state.next.isBackPass) {
+        FlipScreen(state.next, model)
+        return
+    }
+    if (allOut) {
+        Frame(
+            state.next,
+            title = stringResource(R.string.reload_title),
+            text = stringResource(R.string.reload_text, state.next.sides.size),
+            actions = {
+                MainButton(stringResource(R.string.reload_continue), model::continueJob)
+                SecondaryButton(R.string.stop_here, model::dismiss)
+            },
+        ) { batchMap(BatchMap.of(job, state.next, 0)) }
+        return
+    }
+    val lastPages = state.printed.sides.last().slots.filterNotNull().map { it + 1 }
+    val hint = stringResource(R.string.wait_text)
+    Frame(
+        state.printed,
+        title = pluralStringResource(R.plurals.wait_title, count, count),
+        text = if (lastPages.isEmpty()) hint else "$hint ${stringResource(R.string.wait_last_pages, lastPages.joinToString())}",
+        actions = {
+            MainButton(pluralStringResource(R.plurals.wait_done, count, count)) { allOut = true }
+            SecondaryButton(R.string.report_problem, model::reportProblem)
+        },
+    ) {
+        batchMap(BatchMap.of(job, state.printed, count))
+        stages(job, state.printed, sending = false)
     }
 }
 
 @Composable
-private fun ColumnScope.SheetsComingOut(printed: Pass, model: MainViewModel, onAllOut: () -> Unit) {
-    val count = printed.sides.size
-    BatchLabel(printed)
-    Title(pluralStringResource(R.plurals.wait_title, count, count))
-    LinearProgressIndicator(Modifier.fillMaxWidth())
-    Text(stringResource(R.string.wait_text), style = MaterialTheme.typography.bodyLarge)
-    val lastPages = printed.sides.last().slots.filterNotNull().map { it + 1 }
-    if (lastPages.isNotEmpty()) {
-        Text(
-            stringResource(R.string.wait_last_pages, lastPages.joinToString()),
-            style = MaterialTheme.typography.bodyLarge,
-        )
-    }
-    MainButton(pluralStringResource(R.plurals.wait_done, count, count), onAllOut)
-    TextButton(model::dismiss, Modifier.align(Alignment.CenterHorizontally)) { Text(stringResource(R.string.stop_here)) }
+private fun Finished(state: PrintState.Finished, job: JobRequest, model: MainViewModel) {
+    Frame(
+        state.printed,
+        title = stringResource(R.string.finished_title),
+        text = stringResource(R.string.finished_hint),
+        actions = {
+            MainButton(stringResource(R.string.done), model::dismiss)
+            SecondaryButton(R.string.report_problem, model::reportProblem)
+        },
+    ) { batchMap(BatchMap.of(job, state.printed, state.printed.sides.size)) }
 }
 
 @Composable
-private fun ColumnScope.Flip(next: Pass, model: MainViewModel) {
-    BatchLabel(next)
-    Title(stringResource(R.string.flip_title))
-    TurningSheet(Modifier.align(Alignment.CenterHorizontally))
-    listOf(R.string.flip_step_2, R.string.flip_step_3, R.string.flip_step_4)
-        .forEachIndexed { i, step -> Text("${i + 1}. ${stringResource(step)}", style = MaterialTheme.typography.bodyLarge) }
-    MainButton(stringResource(R.string.flip_continue), model::continueJob)
-    TextButton(model::dismiss, Modifier.align(Alignment.CenterHorizontally)) { Text(stringResource(R.string.stop_here)) }
-}
-
-@Composable
-private fun ColumnScope.Reload(next: Pass, model: MainViewModel) {
-    BatchLabel(next)
-    Title(stringResource(R.string.reload_title))
-    Text(stringResource(R.string.reload_text, next.sides.size), style = MaterialTheme.typography.bodyLarge)
-    MainButton(stringResource(R.string.reload_continue), model::continueJob)
-    TextButton(model::dismiss, Modifier.align(Alignment.CenterHorizontally)) { Text(stringResource(R.string.stop_here)) }
-}
-
-@Composable
-private fun ColumnScope.Stopped(state: PrintState.Stopped, model: MainViewModel) {
+private fun Stopped(state: PrintState.Stopped, job: JobRequest, model: MainViewModel) {
     // The printer buffers data, so what was sent is only a starting point for the answer.
     var good by remember(state) { mutableIntStateOf(maxOf(0, state.sent - 1)) }
-    BatchLabel(state.pass)
-    Title(stringResource(R.string.stopped_title))
-    Text(
-        stringResource(
+    val mayHavePrinted = state.sent > 0 || state.problem in listOf(Problem.INTERRUPTED, Problem.CANCELLED)
+    Frame(
+        state.pass,
+        title = stringResource(R.string.stopped_title),
+        text = stringResource(
             when (state.problem) {
+                Problem.REPORTED -> R.string.problem_reported
                 Problem.CANCELLED -> R.string.problem_cancelled
                 Problem.UNREACHABLE -> R.string.problem_unreachable
                 Problem.INTERRUPTED -> R.string.problem_interrupted
@@ -164,68 +226,15 @@ private fun ColumnScope.Stopped(state: PrintState.Stopped, model: MainViewModel)
                 Problem.DOCUMENT -> R.string.problem_document
             },
         ),
-        style = MaterialTheme.typography.bodyLarge,
-    )
-    val mayHavePrinted = state.sent > 0 || state.problem == Problem.INTERRUPTED || state.problem == Problem.CANCELLED
-    if (mayHavePrinted) {
-        Hint(stringResource(R.string.resume_hint))
-        Stepper(stringResource(R.string.good_sheets), good, 0..state.pass.sides.size) { good = it }
-    }
-    MainButton(stringResource(R.string.resume)) { model.resume(good) }
-    TextButton(model::dismiss, Modifier.align(Alignment.CenterHorizontally)) { Text(stringResource(R.string.stop_here)) }
-}
-
-@Composable
-private fun BatchLabel(pass: Pass) {
-    if (pass.batchCount > 1) {
-        Text(
-            stringResource(R.string.batch_of, pass.batch, pass.batchCount),
-            style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary,
-        )
-    }
-}
-
-@Composable
-private fun Title(text: String) = Text(text, style = MaterialTheme.typography.headlineMedium)
-
-@Composable
-private fun MainButton(text: String, onClick: () -> Unit) =
-    Button(onClick, Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text(text) }
-
-/** A sheet turning like the page of a book: printed face, then blank face, top edge still up. */
-@Composable
-private fun TurningSheet(modifier: Modifier = Modifier) {
-    val angle by rememberInfiniteTransition(label = "sheet").animateFloat(
-        initialValue = 0f,
-        targetValue = 180f,
-        animationSpec = infiniteRepeatable(
-            keyframes {
-                durationMillis = 3_200
-                0f at 700
-                180f at 1_900
-                180f at 3_200
-            },
-            RepeatMode.Restart,
-        ),
-        label = "angle",
-    )
-    val showsBack = angle > 90f
-    Box(
-        modifier.size(116.dp, 164.dp)
-            .graphicsLayer {
-                rotationY = -angle
-                cameraDistance = 14 * density
-            }
-            .background(Color.White).border(1.dp, MaterialTheme.colorScheme.outline),
+        actions = {
+            MainButton(stringResource(R.string.resume)) { model.resume(good) }
+            SecondaryButton(R.string.stop_here, model::dismiss)
+        },
     ) {
-        Box(
-            Modifier.align(Alignment.TopCenter).fillMaxWidth().padding(8.dp).heightIn(min = 6.dp)
-                .background(MaterialTheme.colorScheme.primary),
-        )
-        if (!showsBack) {
-            Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 36.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                repeat(7) { Box(Modifier.fillMaxWidth().heightIn(min = 4.dp).background(Color(0xFFB9C4C3))) }
-            }
+        if (mayHavePrinted) {
+            item { Hint(stringResource(R.string.resume_hint)) }
+            item { Stepper(stringResource(R.string.good_sheets), good, 0..state.pass.sides.size) { good = it } }
         }
+        batchMap(BatchMap.of(job, state.pass, good))
     }
 }

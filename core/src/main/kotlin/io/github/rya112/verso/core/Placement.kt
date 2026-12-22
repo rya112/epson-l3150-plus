@@ -26,8 +26,8 @@ class Placement(private val areaWidth: Int, private val areaHeight: Int, private
         val cell = cell(side, slot)
         val w = cell.right - cell.left
         val h = cell.bottom - cell.top
-        // A page lying across its cell is turned instead of being shrunk.
-        val turn = (pageWidth > pageHeight) != (w > h) && pageWidth != pageHeight
+        // A page lying across its cell is turned instead of being shrunk, unless told otherwise.
+        val turn = side.turnPages && (pageWidth > pageHeight) != (w > h) && pageWidth != pageHeight
         val pw = if (turn) pageHeight else pageWidth
         val ph = if (turn) pageWidth else pageHeight
         val scale = min(w / pw, h / ph)

@@ -28,7 +28,7 @@ class JobRequest(
     val target: PrinterTarget,
 )
 
-enum class Problem { CANCELLED, UNREACHABLE, INTERRUPTED, NOT_LOCAL, USB_MISSING, USB_DENIED, DOCUMENT }
+enum class Problem { REPORTED, CANCELLED, UNREACHABLE, INTERRUPTED, NOT_LOCAL, USB_MISSING, USB_DENIED, DOCUMENT }
 
 sealed interface PrintState {
     data object Idle : PrintState
@@ -42,7 +42,7 @@ sealed interface PrintState {
      */
     data class WaitingForPaper(val printed: Pass, val next: Pass) : PrintState
     data class Stopped(val pass: Pass, val sent: Int, val problem: Problem) : PrintState
-    data object Finished : PrintState
+    data class Finished(val printed: Pass) : PrintState
 }
 
 /** Runs one job at a time and outlives the screen that started it. */
@@ -54,7 +54,9 @@ class PrintEngine(private val context: Context) {
     /** Called when the printer was found at a new address. */
     var onAddressChanged: (PrinterTarget.Wifi) -> Unit = {}
 
-    private var job: JobRequest? = null
+    /** The open job, printing or waiting for the user. */
+    var job: JobRequest? = null
+        private set
     private var target: PrinterTarget? = null
     private var passIndex = 0
 
@@ -78,6 +80,18 @@ class PrintEngine(private val context: Context) {
     fun resume(goodSides: Int) {
         val stopped = state.value as? PrintState.Stopped ?: return
         if (goodSides >= stopped.pass.sides.size) finishPass() else run(passIndex, goodSides)
+        // The service ends with the job, and a job reported after its end has none.
+        PrintService.start(context)
+    }
+
+    /** The data was sent, but some sheet of the last pass came out wrong or not at all. */
+    fun reportProblem() {
+        val printed = when (val current = state.value) {
+            is PrintState.WaitingForPaper -> current.printed
+            is PrintState.Finished -> current.printed
+            else -> return
+        }
+        mutableState.value = PrintState.Stopped(printed, printed.sides.size, Problem.REPORTED)
     }
 
     fun cancel() {
@@ -90,8 +104,8 @@ class PrintEngine(private val context: Context) {
     /** Forgets a job that is not printing at the moment. */
     fun dismiss() {
         if (state.value is PrintState.Printing) return
-        job = null
         mutableState.value = PrintState.Idle
+        job = null
     }
 
     private fun run(index: Int, skip: Int) {
@@ -148,7 +162,7 @@ class PrintEngine(private val context: Context) {
     private fun finishPass() {
         val passes = job?.passes ?: return
         val next = passes.getOrNull(passIndex + 1)
-        mutableState.value = if (next == null) PrintState.Finished else PrintState.WaitingForPaper(passes[passIndex], next)
+        mutableState.value = if (next == null) PrintState.Finished(passes[passIndex]) else PrintState.WaitingForPaper(passes[passIndex], next)
     }
 
     private fun problem(e: Exception, connected: Boolean): Problem = when {

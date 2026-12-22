@@ -75,6 +75,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val engine = app.engine
 
     val printState: StateFlow<PrintState> = engine.state
+    val currentJob: JobRequest? get() = engine.job
 
     private val mutableState = MutableStateFlow(
         UiState(printer = preferences.printer, flip = preferences.flip, batchSize = preferences.batchSize),
@@ -204,6 +205,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun continueJob() = engine.continueJob()
     fun resume(goodSides: Int) = engine.resume(goodSides)
     fun cancel() = engine.cancel()
+    fun reportProblem() = engine.reportProblem()
     fun dismiss() = engine.dismiss()
 
     fun showPrinter(show: Boolean) {
