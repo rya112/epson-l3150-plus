@@ -35,7 +35,12 @@ sealed interface PrintState {
 
     /** [sent] counts from the start of the pass, including sheets printed before a retry. */
     data class Printing(val pass: Pass, val sent: Int, val connecting: Boolean) : PrintState
-    data class WaitingForPaper(val next: Pass) : PrintState
+
+    /**
+     * The data of [printed] was handed over, but its sheets may still be coming out: the printer
+     * keeps pages in memory. Only the user can tell when it is safe to touch the paper.
+     */
+    data class WaitingForPaper(val printed: Pass, val next: Pass) : PrintState
     data class Stopped(val pass: Pass, val sent: Int, val problem: Problem) : PrintState
     data object Finished : PrintState
 }
@@ -141,8 +146,9 @@ class PrintEngine(private val context: Context) {
     }
 
     private fun finishPass() {
-        val next = job?.passes?.getOrNull(passIndex + 1)
-        mutableState.value = if (next == null) PrintState.Finished else PrintState.WaitingForPaper(next)
+        val passes = job?.passes ?: return
+        val next = passes.getOrNull(passIndex + 1)
+        mutableState.value = if (next == null) PrintState.Finished else PrintState.WaitingForPaper(passes[passIndex], next)
     }
 
     private fun problem(e: Exception, connected: Boolean): Problem = when {
