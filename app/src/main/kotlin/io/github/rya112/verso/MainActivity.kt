@@ -21,6 +21,11 @@ class MainActivity : ComponentActivity() {
         setContent { VersoTheme { VersoScreen(model) } }
     }
 
+    override fun onResume() {
+        super.onResume()
+        model.refreshUsb()
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         openShared(intent)

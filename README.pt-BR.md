@@ -29,7 +29,7 @@ Antes do primeiro trabalho em frente e verso, abra **Impressora > Ajuste do fren
 ## Conexão
 
 - **Wi-Fi:** a impressora é encontrada automaticamente, ou você digita o endereço IP. O app pede a rede Wi-Fi ao Android de forma explícita, para o tráfego não ir para os dados móveis. Ele tenta de novo enquanto a impressora acorda e refaz a busca se o endereço mudou. Reservar um IP para a impressora no roteador continua ajudando.
-- **USB:** ligue o cabo da impressora ao celular com um adaptador OTG.
+- **USB:** ligue o cabo da impressora ao celular com um adaptador OTG. Alguns celulares têm uma opção OTG nas configurações que precisa estar ativada. Se a impressora não aparecer, abra **Impressora > Mostrar detalhes do USB** e inclua esse texto em uma issue.
 
 Um app não corrige sinal fraco. A L3150 só usa Wi-Fi de 2,4 GHz.
 

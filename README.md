@@ -29,7 +29,7 @@ Before the first two-sided job, open **Printer > Two-sided setup** and print the
 ## Connection
 
 - **Wi-Fi:** the printer is found automatically, or you can type its IP address. The app asks Android for the Wi-Fi network explicitly, so traffic does not go to mobile data. It retries while the printer wakes up, and searches again if the address changed. Reserving an IP for the printer in the router still helps.
-- **USB:** connect the printer's cable to the phone with an OTG adapter.
+- **USB:** connect the printer's cable to the phone with an OTG adapter. Some phones have an OTG switch in the settings that must be on. If the printer is not found, open **Printer > Show USB details** and include that text in an issue.
 
 An app cannot fix a weak signal. The L3150 only uses 2.4 GHz Wi-Fi.
 
