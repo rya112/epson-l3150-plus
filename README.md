@@ -1,4 +1,4 @@
-# Verso Print
+# L3150 Plus
 
 [Português](README.pt-BR.md)
 
@@ -17,6 +17,7 @@ This is an independent project. It is not affiliated with or endorsed by Seiko E
 - Standard, high and slow (one-direction) printing, several paper types and sizes
 - Preview of every side before printing
 - Continues from the right sheet after a jam or a dropped connection
+- Help section that checks the connection and walks through the fix, including a changed Wi-Fi password
 - English and Brazilian Portuguese
 
 Draft quality is an **experimental** option. Borderless printing, scanning and ink levels are not supported yet.
@@ -58,9 +59,9 @@ The same engine has a command line version, useful for testing the printer witho
 
 ```sh
 ./gradlew :cli:installDist
-cli/build/install/verso/bin/verso document.pdf --preview out --mode booklet
-cli/build/install/verso/bin/verso document.pdf --host 192.168.0.50 --mode duplex
-cli/build/install/verso/bin/verso document.pdf --usb /dev/usb/lp0 --quality high
+cli/build/install/l3150plus/bin/l3150plus document.pdf --preview out --mode booklet
+cli/build/install/l3150plus/bin/l3150plus document.pdf --host 192.168.0.50 --mode duplex
+cli/build/install/l3150plus/bin/l3150plus document.pdf --usb /dev/usb/lp0 --quality high
 ```
 
 ### Project layout
@@ -77,7 +78,7 @@ The printer language is described in [docs/PROTOCOL.md](docs/PROTOCOL.md).
 
 1. Create a signing key once and keep a backup. Losing it means users cannot update the app.
    ```sh
-   keytool -genkeypair -keystore release.jks -alias verso -keyalg RSA -keysize 4096 -validity 10000
+   keytool -genkeypair -keystore release.jks -alias l3150plus -keyalg RSA -keysize 4096 -validity 10000
    ```
 2. In **Settings > Secrets and variables > Actions**, add `KEYSTORE_BASE64` (output of `base64 -w0 release.jks`), `KEYSTORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD`.
 3. Raise `versionCode` and `versionName` in `app/build.gradle.kts`, then push a tag:

@@ -37,5 +37,5 @@ jobs:
           grep -E '^(e: |ERROR:|\* What went wrong|> |.*: Error: )' build.log | head -30 | sed 's/^/::error::/'
       - uses: actions/upload-artifact@v4
         with:
-          name: verso-print-debug-apk
+          name: l3150-plus-debug-apk
           path: app/build/outputs/apk/debug/*.apk

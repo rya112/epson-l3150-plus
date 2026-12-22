@@ -1,0 +1,70 @@
+package io.github.rya112.l3150plus.ui
+
+import io.github.rya112.l3150plus.R
+
+/** Parts of the printer's control panel that a step can point at. */
+enum class PanelPart { POWER, WIFI, STATUS, WIFI_LIGHT, DIRECT_LIGHT }
+
+enum class StepAction { WIFI_SETTINGS, USB_DETAILS }
+
+class GuideStep(val text: Int, vararg parts: PanelPart, val action: StepAction? = null) {
+    val parts: Set<PanelPart> = parts.toSet()
+}
+
+/**
+ * Step-by-step instructions, based on the L3150 user's guide.
+ * @param checksWifi the last step offers to look for the printer on the network.
+ */
+enum class Guide(val title: Int, val summary: Int, val checksWifi: Boolean, val steps: List<GuideStep>) {
+    WPS(
+        R.string.guide_wps, R.string.guide_wps_summary, checksWifi = true,
+        steps = listOf(
+            GuideStep(R.string.wps_1),
+            GuideStep(R.string.wps_2),
+            GuideStep(R.string.wps_3, PanelPart.WIFI, PanelPart.WIFI_LIGHT, PanelPart.DIRECT_LIGHT),
+            GuideStep(R.string.wps_4, PanelPart.WIFI_LIGHT),
+        ),
+    ),
+    NO_WPS(
+        R.string.guide_no_wps, R.string.guide_no_wps_summary, checksWifi = true,
+        steps = listOf(GuideStep(R.string.no_wps_1), GuideStep(R.string.no_wps_2), GuideStep(R.string.no_wps_3)),
+    ),
+    DROPS(
+        R.string.guide_drops, R.string.guide_drops_summary, checksWifi = true,
+        steps = listOf(
+            GuideStep(R.string.drops_1, PanelPart.POWER),
+            GuideStep(R.string.drops_2),
+            GuideStep(R.string.drops_3),
+            GuideStep(R.string.drops_4, PanelPart.STATUS),
+        ),
+    ),
+    RESET(
+        R.string.guide_reset, R.string.guide_reset_summary, checksWifi = false,
+        steps = listOf(
+            GuideStep(R.string.reset_1, PanelPart.POWER),
+            GuideStep(R.string.reset_2, PanelPart.STATUS, PanelPart.POWER, PanelPart.WIFI_LIGHT, PanelPart.DIRECT_LIGHT),
+            GuideStep(R.string.reset_3),
+        ),
+    ),
+    DIRECT(
+        R.string.guide_direct, R.string.guide_direct_summary, checksWifi = true,
+        steps = listOf(
+            GuideStep(R.string.direct_1, PanelPart.WIFI, PanelPart.STATUS, PanelPart.WIFI_LIGHT, PanelPart.DIRECT_LIGHT),
+            GuideStep(R.string.direct_2, PanelPart.STATUS),
+            GuideStep(R.string.direct_3, action = StepAction.WIFI_SETTINGS),
+        ),
+    ),
+    USB(
+        R.string.guide_usb, R.string.guide_usb_summary, checksWifi = false,
+        steps = listOf(
+            GuideStep(R.string.usb_1, PanelPart.POWER),
+            GuideStep(R.string.usb_2),
+            GuideStep(R.string.usb_3),
+            GuideStep(R.string.usb_4, action = StepAction.USB_DETAILS),
+        ),
+    ),
+    TWO_SIDED(
+        R.string.guide_two_sided, R.string.guide_two_sided_summary, checksWifi = false,
+        steps = listOf(GuideStep(R.string.two_sided_1), GuideStep(R.string.two_sided_2), GuideStep(R.string.two_sided_3)),
+    ),
+}

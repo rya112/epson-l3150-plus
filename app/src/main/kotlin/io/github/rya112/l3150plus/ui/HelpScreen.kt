@@ -1,0 +1,282 @@
+package io.github.rya112.l3150plus.ui
+
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.provider.Settings
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import io.github.rya112.l3150plus.MainViewModel
+import io.github.rya112.l3150plus.R
+import io.github.rya112.l3150plus.UiState
+import io.github.rya112.l3150plus.core.WifiVerdict
+import io.github.rya112.l3150plus.printer.UsbStatus
+import io.github.rya112.l3150plus.printer.WifiReport
+
+/** Checks the connection, says what is wrong and walks through the fix. */
+@Composable
+fun HelpScreen(state: UiState, model: MainViewModel) {
+    var guide by rememberSaveable { mutableStateOf<Guide?>(null) }
+    var askWps by rememberSaveable { mutableStateOf(false) }
+    when {
+        guide != null -> GuideScreen(guide!!, model, onOpen = { guide = it }) { guide = null }
+        askWps -> WpsQuestion(onBack = { askWps = false }) { askWps = false; guide = it }
+        else -> HelpHome(state, model, onNewPassword = { askWps = true }) { guide = it }
+    }
+}
+
+@Composable
+private fun HelpHome(state: UiState, model: MainViewModel, onNewPassword: () -> Unit, open: (Guide) -> Unit) {
+    Page(stringResource(R.string.help), onBack = { model.showHelp(false) }) {
+        CheckSection(state, model, onNewPassword, open)
+        Section(stringResource(R.string.help_topics)) {
+            Topic(R.string.topic_password, R.string.topic_password_summary, onNewPassword)
+            listOf(Guide.DROPS, Guide.DIRECT, Guide.RESET, Guide.USB, Guide.TWO_SIDED).forEach { guide ->
+                Topic(guide.title, guide.summary) { open(guide) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CheckSection(state: UiState, model: MainViewModel, onNewPassword: () -> Unit, open: (Guide) -> Unit) {
+    Section(stringResource(R.string.check_title)) {
+        val report = state.wifiReport
+        when {
+            state.checking -> {
+                LinearProgressIndicator(Modifier.fillMaxWidth())
+                Hint(stringResource(R.string.checking))
+            }
+            report != null -> Result(report, state, model, onNewPassword, open)
+            else -> Hint(stringResource(R.string.check_hint))
+        }
+        if (!state.checking) {
+            val label = stringResource(if (report == null) R.string.check_start else R.string.check_again)
+            if (report == null) MainButton(label, model::checkWifi) else OutlinedButton(model::checkWifi) { Text(label) }
+        }
+    }
+}
+
+@Composable
+private fun Result(report: WifiReport, state: UiState, model: MainViewModel, onNewPassword: () -> Unit, open: (Guide) -> Unit) {
+    val findings = report.findings
+    Finding(findings.phoneOnWifi, stringResource(R.string.finding_phone))
+    Finding(findings.announced, stringResource(R.string.finding_announced))
+    Finding(findings.savedAnswers || findings.announcedAnswers, stringResource(R.string.finding_answers))
+    Finding(state.usbStatus == UsbStatus.READY, stringResource(R.string.finding_usb))
+    Text(
+        stringResource(
+            when (report.verdict) {
+                WifiVerdict.OK, WifiVerdict.FOUND_ELSEWHERE -> R.string.verdict_ok
+                WifiVerdict.PHONE_OFF_WIFI -> R.string.verdict_phone
+                WifiVerdict.NOT_ANSWERING -> R.string.verdict_not_answering
+                WifiVerdict.NOT_ON_NETWORK -> R.string.verdict_not_on_network
+            },
+        ),
+        style = MaterialTheme.typography.bodyLarge,
+    )
+    when (report.verdict) {
+        WifiVerdict.OK, WifiVerdict.FOUND_ELSEWHERE -> report.printer?.let { printer ->
+            if (state.printer == printer) Hint(stringResource(R.string.already_in_use, printer.address))
+            else MainButton(stringResource(R.string.use_wifi_printer)) { model.savePrinter(printer) }
+        }
+        WifiVerdict.PHONE_OFF_WIFI -> WifiSettingsButton()
+        WifiVerdict.NOT_ANSWERING -> MainButton(stringResource(R.string.guide_drops)) { open(Guide.DROPS) }
+        WifiVerdict.NOT_ON_NETWORK -> {
+            MainButton(stringResource(R.string.topic_password), onNewPassword)
+            OutlinedButton({ open(Guide.DROPS) }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.nothing_changed)) }
+        }
+    }
+}
+
+@Composable
+private fun Finding(good: Boolean, text: String) {
+    val colors = MaterialTheme.colorScheme
+    val answer = stringResource(if (good) R.string.yes else R.string.no)
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(text, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+        Text(
+            answer, style = MaterialTheme.typography.titleSmall,
+            color = if (good) colors.primary else colors.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun Topic(title: Int, summary: Int, onClick: () -> Unit) {
+    Surface(onClick = onClick, color = Color.Transparent) {
+        Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+            Text(stringResource(title), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+            Hint(stringResource(summary))
+        }
+    }
+}
+
+@Composable
+private fun WpsQuestion(onBack: () -> Unit, open: (Guide) -> Unit) {
+    Page(stringResource(R.string.topic_password), onBack) {
+        Text(stringResource(R.string.wps_question), style = MaterialTheme.typography.headlineSmall)
+        Text(stringResource(R.string.wps_question_text), style = MaterialTheme.typography.bodyLarge)
+        MainButton(stringResource(R.string.wps_yes)) { open(Guide.WPS) }
+        OutlinedButton({ open(Guide.NO_WPS) }, Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text(stringResource(R.string.wps_no)) }
+    }
+}
+
+@Composable
+private fun GuideScreen(guide: Guide, model: MainViewModel, onOpen: (Guide) -> Unit, onClose: () -> Unit) {
+    var index by rememberSaveable(guide) { mutableIntStateOf(0) }
+    val step = guide.steps[index]
+    val last = index == guide.steps.lastIndex
+    val back = { if (index > 0) index-- else onClose() }
+    Page(stringResource(guide.title), back) {
+        LinearProgressIndicator(progress = { (index + 1f) / guide.steps.size }, Modifier.fillMaxWidth())
+        Text(stringResource(R.string.step_of, index + 1, guide.steps.size), style = MaterialTheme.typography.labelLarge)
+        Text(stringResource(step.text), style = MaterialTheme.typography.titleLarge)
+        if (step.parts.isNotEmpty()) PanelDrawing(step.parts)
+        when (step.action) {
+            StepAction.WIFI_SETTINGS -> WifiSettingsButton()
+            StepAction.USB_DETAILS -> {
+                val report = remember { model.usbReport() }
+                SelectionContainer {
+                    Text(report, style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace)
+                }
+            }
+            null -> Unit
+        }
+        when {
+            !last -> MainButton(stringResource(R.string.next_step)) { index++ }
+            guide == Guide.RESET -> MainButton(stringResource(R.string.guide_wps)) { onOpen(Guide.WPS) }
+            guide == Guide.TWO_SIDED -> MainButton(stringResource(R.string.flip_setup)) {
+                onClose()
+                model.showHelp(false)
+                model.showPrinter(true)
+            }
+            guide.checksWifi -> MainButton(stringResource(R.string.check_start)) {
+                onClose()
+                model.checkWifi()
+            }
+            else -> MainButton(stringResource(R.string.done), onClose)
+        }
+        if (guide == Guide.WPS && last) {
+            TextButton({ onOpen(Guide.NO_WPS) }, Modifier.align(Alignment.CenterHorizontally)) { Text(stringResource(R.string.wps_failed)) }
+        }
+    }
+}
+
+@Composable
+private fun WifiSettingsButton() {
+    val context = LocalContext.current
+    OutlinedButton(
+        onClick = {
+            try {
+                context.startActivity(Intent(Settings.ACTION_WIFI_SETTINGS))
+            } catch (_: ActivityNotFoundException) {
+                // A few devices have no such screen. The text already says what to do.
+            }
+        },
+        modifier = Modifier.fillMaxWidth(),
+    ) { Text(stringResource(R.string.open_wifi_settings)) }
+}
+
+/** The part of the control panel that matters here, with what the step mentions filled in. */
+@Composable
+private fun PanelDrawing(parts: Set<PanelPart>) {
+    Surface(color = MaterialTheme.colorScheme.surfaceVariant, shape = MaterialTheme.shapes.large) {
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Row(Modifier.fillMaxWidth()) {
+                Part(R.string.panel_power, PanelPart.POWER in parts, Modifier.weight(1f))
+                Part(R.string.panel_wifi, PanelPart.WIFI in parts, Modifier.weight(1f))
+                Part(R.string.panel_status, PanelPart.STATUS in parts, Modifier.weight(1f))
+            }
+            if (PanelPart.WIFI_LIGHT in parts || PanelPart.DIRECT_LIGHT in parts) {
+                Row(Modifier.fillMaxWidth()) {
+                    Part(R.string.light_wifi, PanelPart.WIFI_LIGHT in parts, Modifier.weight(1f), light = true)
+                    Part(R.string.light_direct, PanelPart.DIRECT_LIGHT in parts, Modifier.weight(1f), light = true)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Part(label: Int, active: Boolean, modifier: Modifier, light: Boolean = false) {
+    val colors = MaterialTheme.colorScheme
+    val fill = when {
+        !active -> Color.Transparent
+        light -> Color(0xFF2E9E5B)
+        else -> colors.primary
+    }
+    Column(
+        modifier.semantics(mergeDescendants = true) { selected = active },
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Box(Modifier.size(if (light) 18.dp else 44.dp).background(fill, CircleShape).border(2.dp, if (active) fill else colors.outline, CircleShape))
+        Text(stringResource(label), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun Page(title: String, onBack: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+    BackHandler(onBack = onBack)
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(title) },
+                navigationIcon = {
+                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) }
+                },
+            )
+        },
+    ) { padding ->
+        Column(
+            Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(PaddingValues(16.dp)),
+            verticalArrangement = Arrangement.spacedBy(16.dp), content = content,
+        )
+    }
+}
