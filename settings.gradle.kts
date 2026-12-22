@@ -12,5 +12,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "epson-l3150-plus"
+rootProject.name = "l3150-plus"
 include(":core", ":cli", ":app")

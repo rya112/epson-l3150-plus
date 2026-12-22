@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="icon_background">#0B4F5C</color>
-    <style name="Theme.Verso" parent="android:Theme.Material.Light.NoActionBar" />
+    <style name="Theme.L3150Plus" parent="android:Theme.Material.Light.NoActionBar" />
 </resources>

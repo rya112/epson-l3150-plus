@@ -4,27 +4,27 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
-val keystorePath: String? = System.getenv("VERSO_KEYSTORE")
+val keystorePath: String? = System.getenv("L3150PLUS_KEYSTORE")
 
 android {
-    namespace = "io.github.rya112.verso"
+    namespace = "io.github.rya112.l3150plus"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "io.github.rya112.verso"
+        applicationId = "io.github.rya112.l3150plus"
         minSdk = 28
         targetSdk = 35
-        versionCode = 4
-        versionName = "0.2.0"
+        versionCode = 5
+        versionName = "0.3.0"
     }
 
     signingConfigs {
         if (keystorePath != null) {
             create("release") {
                 storeFile = file(keystorePath)
-                storePassword = System.getenv("VERSO_KEYSTORE_PASSWORD")
-                keyAlias = System.getenv("VERSO_KEY_ALIAS")
-                keyPassword = System.getenv("VERSO_KEY_PASSWORD")
+                storePassword = System.getenv("L3150PLUS_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("L3150PLUS_KEY_ALIAS")
+                keyPassword = System.getenv("L3150PLUS_KEY_PASSWORD")
             }
         }
     }

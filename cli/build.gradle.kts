@@ -8,8 +8,8 @@ kotlin {
 }
 
 application {
-    applicationName = "verso"
-    mainClass = "io.github.rya112.verso.cli.MainKt"
+    applicationName = "l3150plus"
+    mainClass = "io.github.rya112.l3150plus.cli.MainKt"
 }
 
 dependencies {

@@ -1,0 +1,28 @@
+package io.github.rya112.l3150plus.ui
+
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.rya112.l3150plus.MainViewModel
+import io.github.rya112.l3150plus.printer.PrintState
+
+/** Chooses what to show. An open print job always comes first. */
+@Composable
+fun PlusScreen(model: MainViewModel) {
+    val state by model.state.collectAsStateWithLifecycle()
+    val printing by model.printState.collectAsStateWithLifecycle()
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { model.open(it) }
+    val pickPdf = { picker.launch(arrayOf("application/pdf")) }
+    val pickImages = { picker.launch(arrayOf("image/*")) }
+
+    when {
+        // Help may cover a job that stopped, but never one that is printing.
+        state.showHelp && printing !is PrintState.Printing -> HelpScreen(state, model)
+        printing !is PrintState.Idle -> ProgressScreen(printing, model)
+        state.showPrinter -> PrinterScreen(state, model)
+        state.documentName == null -> StartScreen(state, model, pickPdf, pickImages)
+        else -> SetupScreen(state, model)
+    }
+}

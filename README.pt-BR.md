@@ -1,4 +1,4 @@
-# Verso Print
+# L3150 Plus
 
 [English](README.md)
 
@@ -17,6 +17,7 @@ Este é um projeto independente. Não é afiliado à Seiko Epson Corporation nem
 - Impressão padrão, alta e lenta (em um só sentido), vários tipos e tamanhos de papel
 - Prévia de cada lado antes de imprimir
 - Continua da folha certa depois de um atolamento ou queda de conexão
+- Seção de ajuda que verifica a conexão e guia a solução, inclusive quando a senha do Wi-Fi mudou
 - Português do Brasil e inglês
 
 A qualidade rascunho é uma opção **experimental**. Impressão sem bordas, scanner e nível de tinta ainda não são suportados.
@@ -58,9 +59,9 @@ O mesmo motor tem uma versão de linha de comando, útil para testar a impressor
 
 ```sh
 ./gradlew :cli:installDist
-cli/build/install/verso/bin/verso documento.pdf --preview saida --mode booklet
-cli/build/install/verso/bin/verso documento.pdf --host 192.168.0.50 --mode duplex
-cli/build/install/verso/bin/verso documento.pdf --usb /dev/usb/lp0 --quality high
+cli/build/install/l3150plus/bin/l3150plus documento.pdf --preview saida --mode booklet
+cli/build/install/l3150plus/bin/l3150plus documento.pdf --host 192.168.0.50 --mode duplex
+cli/build/install/l3150plus/bin/l3150plus documento.pdf --usb /dev/usb/lp0 --quality high
 ```
 
 ### Organização do projeto
@@ -77,7 +78,7 @@ A linguagem da impressora está descrita em [docs/PROTOCOL.pt-BR.md](docs/PROTOC
 
 1. Crie uma chave de assinatura uma única vez e guarde um backup. Sem ela, os usuários não conseguem atualizar o app.
    ```sh
-   keytool -genkeypair -keystore release.jks -alias verso -keyalg RSA -keysize 4096 -validity 10000
+   keytool -genkeypair -keystore release.jks -alias l3150plus -keyalg RSA -keysize 4096 -validity 10000
    ```
 2. Em **Settings > Secrets and variables > Actions**, adicione `KEYSTORE_BASE64` (saída de `base64 -w0 release.jks`), `KEYSTORE_PASSWORD`, `KEY_ALIAS` e `KEY_PASSWORD`.
 3. Aumente `versionCode` e `versionName` em `app/build.gradle.kts` e envie uma tag:
