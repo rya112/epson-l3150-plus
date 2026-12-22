@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -23,21 +24,25 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import io.github.rya112.verso.MainViewModel
 import io.github.rya112.verso.R
 import io.github.rya112.verso.UiState
 import io.github.rya112.verso.printer.PrinterTarget
+import io.github.rya112.verso.printer.UsbStatus
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -77,7 +82,12 @@ private fun ConnectionSection(state: UiState, model: MainViewModel) {
             val isSelected = (saved as? PrinterTarget.Wifi)?.address == printer.address
             Option(printerName(printer), printer.address, isSelected) { model.savePrinter(printer) }
         }
-        val usbDetail = if (state.usbConnected) R.string.usb_connected else R.string.usb_disconnected
+        val usbDetail = when (state.usbStatus) {
+            UsbStatus.READY -> R.string.usb_connected
+            UsbStatus.NOTHING -> R.string.usb_nothing
+            UsbStatus.NOT_A_PRINTER -> R.string.usb_not_a_printer
+            UsbStatus.UNSUPPORTED -> R.string.usb_unsupported
+        }
         Option(stringResource(R.string.printer_usb), stringResource(usbDetail), saved == PrinterTarget.Usb) {
             model.savePrinter(PrinterTarget.Usb)
         }
@@ -86,6 +96,22 @@ private fun ConnectionSection(state: UiState, model: MainViewModel) {
         } else {
             if (state.found.isEmpty()) Hint(stringResource(R.string.none_found))
             OutlinedButton(onClick = model::searchPrinters) { Text(stringResource(R.string.search_again)) }
+        }
+        UsbDetails(state, model)
+    }
+}
+
+/** What Android sees on the port, so that a report can be sent without a computer. */
+@Composable
+private fun UsbDetails(state: UiState, model: MainViewModel) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    TextButton(onClick = { open = !open }) {
+        Text(stringResource(if (open) R.string.usb_details_hide else R.string.usb_details_show))
+    }
+    if (open) {
+        val report = remember(state.usbStatus, state.searching) { model.usbReport() }
+        SelectionContainer {
+            Text(report, style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace)
         }
     }
 }

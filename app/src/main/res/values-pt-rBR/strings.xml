@@ -53,7 +53,11 @@
     <string name="fewer_options">Menos opções</string>
     <string name="connection">Conexão</string>
     <string name="usb_connected">Impressora conectada</string>
-    <string name="usb_disconnected">Conecte o cabo com um adaptador OTG</string>
+    <string name="usb_nothing">O celular não vê nada na porta USB. Ligue a impressora, confira se o adaptador é OTG e procure uma opção OTG nas configurações do celular.</string>
+    <string name="usb_not_a_printer">Há um dispositivo conectado, mas ele não se identifica como impressora. Veja os detalhes do USB abaixo.</string>
+    <string name="usb_unsupported">Este celular informa que não aceita acessórios USB (OTG). Use o Wi-Fi.</string>
+    <string name="usb_details_show">Mostrar detalhes do USB</string>
+    <string name="usb_details_hide">Ocultar detalhes do USB</string>
     <string name="none_found">Nenhuma impressora encontrada. Verifique se ela está ligada e na mesma rede Wi-Fi do celular.</string>
     <string name="search_again">Buscar de novo</string>
     <string name="manual_address">Digitar o endereço</string>

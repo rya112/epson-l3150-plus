@@ -53,7 +53,11 @@
     <string name="fewer_options">Fewer options</string>
     <string name="connection">Connection</string>
     <string name="usb_connected">Printer connected</string>
-    <string name="usb_disconnected">Connect the cable with an OTG adapter</string>
+    <string name="usb_nothing">The phone sees nothing on the USB port. Turn the printer on, check that the adapter is OTG and look for an OTG switch in the phone settings.</string>
+    <string name="usb_not_a_printer">A device is connected, but it does not identify itself as a printer. See the USB details below.</string>
+    <string name="usb_unsupported">This phone reports no support for USB accessories (OTG). Use Wi-Fi.</string>
+    <string name="usb_details_show">Show USB details</string>
+    <string name="usb_details_hide">Hide USB details</string>
     <string name="none_found">No printer found. Check that it is on and on the same Wi-Fi network as this phone.</string>
     <string name="search_again">Search again</string>
     <string name="manual_address">Type the address</string>

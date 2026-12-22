@@ -1,9 +1,15 @@
 package io.github.rya112.verso
 
 import android.app.Application
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.graphics.Bitmap
+import android.hardware.usb.UsbManager
 import android.net.Uri
 import android.util.Log
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.rya112.verso.core.FlipProfile
@@ -26,7 +32,8 @@ import io.github.rya112.verso.printer.JobRequest
 import io.github.rya112.verso.printer.PrintState
 import io.github.rya112.verso.printer.PrinterDiscovery
 import io.github.rya112.verso.printer.PrinterTarget
-import io.github.rya112.verso.printer.UsbSession
+import io.github.rya112.verso.printer.UsbInspector
+import io.github.rya112.verso.printer.UsbStatus
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -54,7 +61,7 @@ data class UiState(
     val printer: PrinterTarget? = null,
     val found: List<PrinterTarget.Wifi> = emptyList(),
     val searching: Boolean = false,
-    val usbConnected: Boolean = false,
+    val usbStatus: UsbStatus = UsbStatus.NOTHING,
     val flip: FlipProfile = FlipProfile(),
     val batchSize: Int = 20,
     val showPrinter: Boolean = false,
@@ -77,11 +84,19 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private var document: DocumentSource? = null
     private var planning: Job? = null
     private var search: Job? = null
+    private val usbReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) = refreshUsb()
+    }
 
     init {
         engine.onAddressChanged = { savePrinter(it) }
         // Copies belonging to a running job must stay.
         if (engine.state.value is PrintState.Idle) DocumentLoader.clear(app)
+        val usbEvents = IntentFilter(UsbManager.ACTION_USB_DEVICE_ATTACHED).apply {
+            addAction(UsbManager.ACTION_USB_DEVICE_DETACHED)
+        }
+        ContextCompat.registerReceiver(app, usbReceiver, usbEvents, ContextCompat.RECEIVER_NOT_EXPORTED)
+        refreshUsb()
     }
 
     fun open(uris: List<Uri>) {
@@ -198,7 +213,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun searchPrinters() {
         search?.cancel()
-        mutableState.update { it.copy(searching = true, found = emptyList(), usbConnected = UsbSession.isConnected(app)) }
+        mutableState.update { it.copy(searching = true, found = emptyList()) }
+        refreshUsb()
         search = viewModelScope.launch {
             val listening = launch {
                 PrinterDiscovery.printers(app).catch { Log.w("Verso", "Discovery failed", it) }.collect { printer ->
@@ -213,6 +229,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /** Looks at the USB port again. A printer found there is used right away if none was chosen. */
+    fun refreshUsb() {
+        val status = UsbInspector.status(app)
+        mutableState.update { it.copy(usbStatus = status) }
+        if (status == UsbStatus.READY && state.value.printer == null) savePrinter(PrinterTarget.Usb)
+    }
+
+    fun usbReport(): String = UsbInspector.report(app)
+
     fun savePrinter(printer: PrinterTarget) {
         preferences.printer = printer
         mutableState.update { it.copy(printer = printer) }
@@ -226,6 +251,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     override fun onCleared() {
+        app.unregisterReceiver(usbReceiver)
         // A job in progress still needs its document; the copy is removed on the next start.
         if (engine.state.value is PrintState.Idle) document?.close()
     }

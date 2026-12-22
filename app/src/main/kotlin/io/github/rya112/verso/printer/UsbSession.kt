@@ -60,13 +60,15 @@ class UsbSession private constructor(
                 connection.close()
                 throw IOException("The USB printer is busy")
             }
+            // Printers often offer several protocols as alternates of one interface.
+            connection.setInterface(port.usbInterface)
             return UsbSession(connection, port.usbInterface, port.endpoint, isCancelled)
         }
 
         private fun findPort(context: Context): Port? {
             val manager = context.getSystemService(UsbManager::class.java) ?: return null
-            for (device in manager.deviceList.values) {
-                if (device.vendorId != EPSON_VENDOR_ID) continue
+            // The interface is what matters. Epson comes first in case a hub has other printers.
+            for (device in manager.deviceList.values.sortedBy { it.vendorId != EPSON_VENDOR_ID }) {
                 for (i in 0 until device.interfaceCount) {
                     val candidate = device.getInterface(i)
                     if (candidate.interfaceClass != UsbConstants.USB_CLASS_PRINTER) continue
