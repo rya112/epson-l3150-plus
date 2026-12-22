@@ -68,3 +68,13 @@ enum class Guide(val title: Int, val summary: Int, val checksWifi: Boolean, val 
         steps = listOf(GuideStep(R.string.two_sided_1), GuideStep(R.string.two_sided_2), GuideStep(R.string.two_sided_3)),
     ),
 }
+
+/** Codes of the network connection report, grouped as in the user's guide. */
+enum class ReportCode(val label: String, val advice: Int) {
+    E1("E-1", R.string.code_1),
+    E237("E-2, E-3, E-7", R.string.code_2),
+    E5("E-5", R.string.code_5),
+    E6("E-6", R.string.code_6),
+    E8("E-8", R.string.code_8),
+    E9_13("E-9 \u2013 E-13", R.string.code_9),
+}

@@ -63,19 +63,22 @@ import io.github.rya112.l3150plus.printer.WifiReport
 fun HelpScreen(state: UiState, model: MainViewModel) {
     var guide by rememberSaveable { mutableStateOf<Guide?>(null) }
     var askWps by rememberSaveable { mutableStateOf(false) }
+    var showCodes by rememberSaveable { mutableStateOf(false) }
     when {
         guide != null -> GuideScreen(guide!!, model, onOpen = { guide = it }) { guide = null }
+        showCodes -> CodesScreen { showCodes = false }
         askWps -> WpsQuestion(onBack = { askWps = false }) { askWps = false; guide = it }
-        else -> HelpHome(state, model, onNewPassword = { askWps = true }) { guide = it }
+        else -> HelpHome(state, model, onNewPassword = { askWps = true }, onCodes = { showCodes = true }) { guide = it }
     }
 }
 
 @Composable
-private fun HelpHome(state: UiState, model: MainViewModel, onNewPassword: () -> Unit, open: (Guide) -> Unit) {
+private fun HelpHome(state: UiState, model: MainViewModel, onNewPassword: () -> Unit, onCodes: () -> Unit, open: (Guide) -> Unit) {
     Page(stringResource(R.string.help), onBack = { model.showHelp(false) }) {
         CheckSection(state, model, onNewPassword, open)
         Section(stringResource(R.string.help_topics)) {
             Topic(R.string.topic_password, R.string.topic_password_summary, onNewPassword)
+            Topic(R.string.topic_codes, R.string.topic_codes_summary, onCodes)
             listOf(Guide.DROPS, Guide.DIRECT, Guide.RESET, Guide.USB, Guide.TWO_SIDED).forEach { guide ->
                 Topic(guide.title, guide.summary) { open(guide) }
             }
@@ -164,6 +167,21 @@ private fun WpsQuestion(onBack: () -> Unit, open: (Guide) -> Unit) {
         Text(stringResource(R.string.wps_question_text), style = MaterialTheme.typography.bodyLarge)
         MainButton(stringResource(R.string.wps_yes)) { open(Guide.WPS) }
         OutlinedButton({ open(Guide.NO_WPS) }, Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text(stringResource(R.string.wps_no)) }
+    }
+}
+
+/** The printer explains a failed connection with a code on its own report. */
+@Composable
+private fun CodesScreen(onBack: () -> Unit) {
+    var code by rememberSaveable { mutableStateOf<ReportCode?>(null) }
+    Page(stringResource(R.string.topic_codes), onBack) {
+        Text(stringResource(R.string.codes_text), style = MaterialTheme.typography.titleLarge)
+        PanelDrawing(setOf(PanelPart.STATUS))
+        Text(stringResource(R.string.codes_question), style = MaterialTheme.typography.bodyLarge)
+        Choices(ReportCode.entries.map { it to it.label }, code) { code = it }
+        code?.let {
+            Section(it.label) { Text(stringResource(it.advice), style = MaterialTheme.typography.bodyLarge) }
+        }
     }
 }
 

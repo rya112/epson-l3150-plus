@@ -1,17 +1,16 @@
 package io.github.rya112.l3150plus.printer
 
-import android.content.Context
-import android.os.PowerManager
 import android.util.Log
-import io.github.rya112.l3150plus.PrintService
 import io.github.rya112.l3150plus.core.FlipProfile
 import io.github.rya112.l3150plus.core.NotLocalAddressException
 import io.github.rya112.l3150plus.core.Pass
 import io.github.rya112.l3150plus.core.PrintCancelledException
 import io.github.rya112.l3150plus.core.PrintJob
 import io.github.rya112.l3150plus.core.PrintSettings
+import io.github.rya112.l3150plus.core.RenderException
+import io.github.rya112.l3150plus.core.SideRenderer
 import io.github.rya112.l3150plus.document.DocumentSource
-import io.github.rya112.l3150plus.document.SidePainter
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -19,6 +18,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import java.io.Closeable
 
 class JobRequest(
     val document: DocumentSource,
@@ -45,20 +45,42 @@ sealed interface PrintState {
     data class Finished(val printed: Pass) : PrintState
 }
 
-/** Runs one job at a time and outlives the screen that started it. */
-class PrintEngine(private val context: Context) {
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+/** Opens a connection. Blocks; the first callback is polled, the second reports a new address. */
+typealias Connector = (PrinterTarget, () -> Boolean, (PrinterTarget.Wifi) -> Unit) -> PrinterSession
+
+/** What the engine needs from the system while a job is open. */
+interface JobHost {
+    /** A job started or went on. Called from the main thread. */
+    fun onJobActive()
+
+    /** Keeps the processor running until closed. */
+    fun keepAwake(): Closeable
+}
+
+/**
+ * Runs one job at a time and outlives the screen that started it.
+ *
+ * Commands come from the main thread and printing happens on [dispatcher]. [state] is the only
+ * way progress leaves this class.
+ */
+class PrintEngine(
+    private val connect: Connector,
+    private val rendererFor: (JobRequest) -> SideRenderer,
+    private val host: JobHost,
+    dispatcher: CoroutineDispatcher = Dispatchers.IO,
+) {
+    private val scope = CoroutineScope(SupervisorJob() + dispatcher)
     private val mutableState = MutableStateFlow<PrintState>(PrintState.Idle)
     val state: StateFlow<PrintState> = mutableState.asStateFlow()
 
     /** Called when the printer was found at a new address. */
-    var onAddressChanged: (PrinterTarget.Wifi) -> Unit = {}
+    @Volatile var onAddressChanged: (PrinterTarget.Wifi) -> Unit = {}
 
     /** The open job, printing or waiting for the user. */
-    var job: JobRequest? = null
+    @Volatile var job: JobRequest? = null
         private set
-    private var target: PrinterTarget? = null
-    private var passIndex = 0
+    @Volatile private var target: PrinterTarget? = null
+    @Volatile private var passIndex = 0
 
     @Volatile private var cancelled = false
     @Volatile private var session: PrinterSession? = null
@@ -68,7 +90,7 @@ class PrintEngine(private val context: Context) {
         job = request
         target = request.target
         run(0, 0)
-        PrintService.start(context)
+        host.onJobActive()
     }
 
     /** Prints the next pass, once the user has put the paper back. */
@@ -80,8 +102,8 @@ class PrintEngine(private val context: Context) {
     fun resume(goodSides: Int) {
         val stopped = state.value as? PrintState.Stopped ?: return
         if (goodSides >= stopped.pass.sides.size) finishPass() else run(passIndex, goodSides)
-        // The service ends with the job, and a job reported after its end has none.
-        PrintService.start(context)
+        // The host lets go of finished jobs, and this one may have been reported after its end.
+        if (state.value !is PrintState.Finished) host.onJobActive()
     }
 
     /** The data was sent, but some sheet of the last pass came out wrong or not at all. */
@@ -123,13 +145,11 @@ class PrintEngine(private val context: Context) {
     }
 
     private fun print(request: JobRequest, pass: Pass, skip: Int) {
-        val wakeLock = context.getSystemService(PowerManager::class.java)
-            .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "l3150plus:print")
+        val awake = host.keepAwake()
         var sent = skip
         var connected = false
         try {
-            wakeLock.acquire(MAX_PASS_MS)
-            val opened = PrinterLinks.open(context, target ?: request.target, { cancelled }) {
+            val opened = connect(target ?: request.target, { cancelled }) {
                 target = it
                 onAddressChanged(it)
             }
@@ -142,7 +162,7 @@ class PrintEngine(private val context: Context) {
                     out = it.output,
                     settings = request.settings,
                     sides = pass.sides.drop(skip),
-                    renderer = SidePainter(request.document, request.settings.paper, request.flip),
+                    renderer = rendererFor(request),
                     isCancelled = { cancelled },
                     onSideSent = { count ->
                         sent = skip + count
@@ -150,6 +170,8 @@ class PrintEngine(private val context: Context) {
                     },
                 )
                 it.finish()
+                // Aborting makes finish return early, which is not the same as success.
+                if (cancelled) throw PrintCancelledException()
             }
             finishPass()
         } catch (e: Exception) {
@@ -160,7 +182,7 @@ class PrintEngine(private val context: Context) {
             mutableState.value = PrintState.Stopped(pass, sent, Problem.DOCUMENT)
         } finally {
             session = null
-            if (wakeLock.isHeld) wakeLock.release()
+            awake.close()
         }
     }
 
@@ -175,12 +197,8 @@ class PrintEngine(private val context: Context) {
         e is NotLocalAddressException -> Problem.NOT_LOCAL
         e is UsbPrinterMissingException -> Problem.USB_MISSING
         e is UsbPermissionException -> Problem.USB_DENIED
-        e !is java.io.IOException -> Problem.DOCUMENT
+        e is RenderException -> Problem.DOCUMENT
         connected -> Problem.INTERRUPTED
         else -> Problem.UNREACHABLE
-    }
-
-    private companion object {
-        const val MAX_PASS_MS = 2 * 60 * 60 * 1000L
     }
 }

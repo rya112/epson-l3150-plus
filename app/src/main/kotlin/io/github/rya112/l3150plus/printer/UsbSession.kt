@@ -116,16 +116,18 @@ class UsbSession private constructor(
         private val endpoint: UsbEndpoint,
         private val isCancelled: () -> Boolean,
     ) : OutputStream() {
+        private val chunk = ByteBuffer.allocateDirect(CHUNK)
+
         override fun write(b: Int) = write(byteArrayOf(b.toByte()), 0, 1)
 
         override fun write(b: ByteArray, off: Int, len: Int) {
             var sent = 0
             while (sent < len) {
                 val size = minOf(CHUNK, len - sent)
-                val buffer = ByteBuffer.allocateDirect(size)
-                buffer.put(b, off + sent, size)
-                buffer.flip()
-                sent += send(buffer)
+                chunk.clear()
+                chunk.put(b, off + sent, size)
+                chunk.flip()
+                sent += send(chunk)
             }
         }
 
@@ -142,6 +144,8 @@ class UsbSession private constructor(
                     } catch (_: TimeoutException) {
                         if (isCancelled()) {
                             request.cancel()
+                            // The buffer belongs to the system until the cancelled request returns.
+                            runCatching { connection.requestWait(1_000) }
                             throw PrintCancelledException()
                         }
                     }

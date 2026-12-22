@@ -106,7 +106,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun open(uris: List<Uri>) {
-        if (uris.isEmpty() || engine.state.value !is PrintState.Idle) return
+        if (uris.isEmpty()) return
+        // A finished job has nothing left to ask, so a newly shared file may take its place.
+        if (engine.state.value is PrintState.Finished) engine.dismiss()
+        if (engine.state.value !is PrintState.Idle) return
         mutableState.update { it.copy(loading = true, loadFailed = false) }
         viewModelScope.launch {
             val opened = withContext(Dispatchers.IO) {
@@ -174,11 +177,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 mutableState.update { it.copy(rangeValid = false, sheets = emptyList(), passes = emptyList()) }
                 return@launch
             }
-            val sheets = withContext(Dispatchers.IO) {
-                runCatching { SheetPlanner.sheets(pages, current.layout) { source.size(it).isLandscape } }.getOrDefault(emptyList())
-            }
             val batch = if (current.settings.paper == Paper.LEGAL) 1 else current.batchSize
-            val passes = SheetPlanner.passes(sheets, batch, current.flip)
+            val (sheets, passes) = withContext(Dispatchers.IO) {
+                val sheets = runCatching { SheetPlanner.sheets(pages, current.layout) { source.size(it).isLandscape } }
+                    .onFailure { Log.w("L3150Plus", "Could not plan the sheets", it) }
+                    .getOrDefault(emptyList())
+                sheets to SheetPlanner.passes(sheets, batch, current.flip)
+            }
             mutableState.update { it.copy(rangeValid = true, sheets = sheets, passes = passes) }
         }
     }
@@ -275,6 +280,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     override fun onCleared() {
         app.unregisterReceiver(usbReceiver)
+        // The engine lives longer: keep saving the address without holding on to this object.
+        val store = preferences
+        engine.onAddressChanged = { store.printer = it }
         // A job in progress still needs its document; the copy is removed on the next start.
         if (engine.state.value is PrintState.Idle) document?.close()
     }

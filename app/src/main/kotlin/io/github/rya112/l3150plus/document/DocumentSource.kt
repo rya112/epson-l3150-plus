@@ -18,6 +18,7 @@ import android.provider.OpenableColumns
 import java.io.Closeable
 import java.io.File
 import java.io.IOException
+import java.io.InputStream
 import java.util.UUID
 
 data class PageSize(val width: Double, val height: Double) {
@@ -45,30 +46,41 @@ class PdfDocument(override val name: String, private val file: File) : DocumentS
     private val sizes = arrayOfNulls<PageSize>(renderer.pageCount)
     private var closed = false
 
+    /** PdfRenderer allows a single open page. Keeping it saves parsing it again for every strip. */
+    private var openIndex = -1
+    private var openPage: PdfRenderer.Page? = null
+
     override val pageCount: Int = renderer.pageCount
 
     @Synchronized
-    override fun size(page: Int): PageSize = sizes[page] ?: run {
-        ensureOpen()
-        renderer.openPage(page).use { PageSize(it.width.toDouble(), it.height.toDouble()) }
-    }.also { sizes[page] = it }
+    override fun size(page: Int): PageSize = sizes[page]
+        ?: page(page).let { PageSize(it.width.toDouble(), it.height.toDouble()) }.also { sizes[page] = it }
 
     @Synchronized
     override fun draw(page: Int, target: Bitmap, clip: Rect, matrix: Matrix) {
-        ensureOpen()
-        renderer.openPage(page).use { it.render(target, clip, matrix, PdfRenderer.Page.RENDER_MODE_FOR_PRINT) }
+        page(page).render(target, clip, matrix, PdfRenderer.Page.RENDER_MODE_FOR_PRINT)
     }
 
     @Synchronized
     override fun close() {
         if (closed) return
         closed = true
+        closePage()
         renderer.close()
         file.delete()
     }
 
-    private fun ensureOpen() {
+    private fun page(index: Int): PdfRenderer.Page {
         if (closed) throw IOException("Document is closed")
+        openPage?.takeIf { openIndex == index }?.let { return it }
+        closePage()
+        return renderer.openPage(index).also { openPage = it; openIndex = index }
+    }
+
+    private fun closePage() {
+        openPage?.close()
+        openPage = null
+        openIndex = -1
     }
 }
 
@@ -164,6 +176,8 @@ class FlipTestDocument(override val name: String) : DocumentSource {
 
 /** Copies shared content into private storage, so that printing never depends on another app. */
 object DocumentLoader {
+    private const val MAX_BYTES = 500L * 1024 * 1024
+
     class UnsupportedDocumentException : IOException("Unsupported document")
 
     fun open(context: Context, uris: List<Uri>): DocumentSource {
@@ -172,16 +186,38 @@ object DocumentLoader {
         val name = displayName(resolver, uris.first()) ?: "document"
         val folder = File(context.cacheDir, "documents").apply { mkdirs() }
         val files = mutableListOf<File>()
+        var budget = MAX_BYTES
         try {
             for (uri in uris) {
                 val file = File(folder, UUID.randomUUID().toString()).also { files += it }
                 val input = resolver.openInputStream(uri) ?: throw UnsupportedDocumentException()
-                input.use { from -> file.outputStream().use { from.copyTo(it) } }
+                budget -= input.use { copy(it, file, budget) }
             }
-            return if (isPdf(files.first())) PdfDocument(name, files.first()) else ImagesDocument(name, files)
+            val pdfs = files.count(::isPdf)
+            return when {
+                pdfs == 0 -> ImagesDocument(name, files)
+                files.size == 1 -> PdfDocument(name, files.first())
+                // Printing only the first of several PDFs would silently leave the others out.
+                else -> throw UnsupportedDocumentException()
+            }
         } catch (e: Exception) {
             files.forEach { it.delete() }
             throw e
+        }
+    }
+
+    /** Copies at most [limit] bytes, because the sending app decides how much it sends. */
+    private fun copy(input: InputStream, file: File, limit: Long): Long {
+        var total = 0L
+        val buffer = ByteArray(64 * 1024)
+        file.outputStream().use { output ->
+            while (true) {
+                val n = input.read(buffer)
+                if (n < 0) return total
+                total += n
+                if (total > limit) throw UnsupportedDocumentException()
+                output.write(buffer, 0, n)
+            }
         }
     }
 

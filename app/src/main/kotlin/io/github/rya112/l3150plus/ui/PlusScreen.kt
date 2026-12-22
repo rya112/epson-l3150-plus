@@ -13,9 +13,10 @@ import io.github.rya112.l3150plus.printer.PrintState
 fun PlusScreen(model: MainViewModel) {
     val state by model.state.collectAsStateWithLifecycle()
     val printing by model.printState.collectAsStateWithLifecycle()
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { model.open(it) }
-    val pickPdf = { picker.launch(arrayOf("application/pdf")) }
-    val pickImages = { picker.launch(arrayOf("image/*")) }
+    val pdfPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { model.open(listOfNotNull(it)) }
+    val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { model.open(it) }
+    val pickPdf = { pdfPicker.launch(arrayOf("application/pdf")) }
+    val pickImages = { imagePicker.launch(arrayOf("image/*")) }
 
     when {
         // Help may cover a job that stopped, but never one that is printing.

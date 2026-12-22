@@ -14,8 +14,8 @@ android {
         applicationId = "io.github.rya112.l3150plus"
         minSdk = 28
         targetSdk = 35
-        versionCode = 5
-        versionName = "0.3.0"
+        versionCode = 6
+        versionName = "0.3.1"
     }
 
     signingConfigs {
@@ -45,9 +45,14 @@ android {
         compose = true
     }
 
+    testOptions {
+        // The engine tests run without a device; android.util.Log does nothing there.
+        unitTests.isReturnDefaultValues = true
+    }
+
     lint {
-        warningsAsErrors = false
         abortOnError = true
+        textReport = true
     }
 }
 
@@ -66,4 +71,5 @@ dependencies {
     implementation(libs.lifecycle.runtime)
     implementation(libs.core.ktx)
     implementation(libs.coroutines.android)
+    testImplementation(kotlin("test"))
 }

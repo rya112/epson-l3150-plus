@@ -14,9 +14,12 @@ fun interface SideRenderer {
 
 class PrintCancelledException : IOException("Printing was cancelled")
 
+/** The document could not be painted. Keeps this apart from connection failures. */
+class RenderException(cause: Exception) : RuntimeException("The page could not be painted", cause)
+
 object PrintJob {
     /** Pages are painted in strips so that a full page never has to fit in memory. */
-    private const val STRIP_ROWS = 512
+    private const val STRIP_ROWS = 1024
 
     /**
      * Sends [sides] as one job. [onSideSent] reports how many sides went out; the printer
@@ -43,7 +46,11 @@ object PrintJob {
                 while (top < height) {
                     if (isCancelled()) throw PrintCancelledException()
                     val rows = minOf(STRIP_ROWS, height - top)
-                    renderer.render(side, width, top, rows, pixels)
+                    try {
+                        renderer.render(side, width, top, rows, pixels)
+                    } catch (e: Exception) {
+                        throw RenderException(e)
+                    }
                     for (r in 0 until rows) writer.writeRow(top + r, pixels, r * width)
                     top += rows
                 }
