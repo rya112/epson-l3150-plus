@@ -51,7 +51,7 @@ Um app não corrige sinal fraco. A L3150 só usa Wi-Fi de 2,4 GHz.
 
 ## Compilação
 
-É preciso ter JDK 17 e o SDK do Android (plataforma 37). No Windows, use `gradlew.bat`.
+É preciso ter JDK 17 e o SDK do Android (plataforma 37.2). No Windows, use `gradlew.bat`.
 
 ```sh
 ./gradlew :core:test :app:testDebugUnitTest   # testes

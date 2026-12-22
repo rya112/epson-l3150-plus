@@ -7,7 +7,9 @@ val keystorePath: String? = System.getenv("L3150PLUS_KEYSTORE")
 
 android {
     namespace = "io.github.rya112.l3150plus"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) { minorApiLevel = 2 }
+    }
 
     defaultConfig {
         applicationId = "io.github.rya112.l3150plus"
