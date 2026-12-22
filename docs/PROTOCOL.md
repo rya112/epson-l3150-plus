@@ -1,0 +1,41 @@
+# Print protocol
+
+[Português](PROTOCOL.pt-BR.md)
+
+Notes on the ESC/P-R stream accepted by the L3150. They were obtained by observing the output of the packaged Linux driver (1.7.17) for documents of our own. No driver source code was used or copied, so contributions must not include any either.
+
+The stream goes unchanged to TCP port 9100 or to the USB printer interface.
+
+## Structure
+
+1. Prefix: leaves packet mode, resets the printer, sends the `REMOTE1` block (`TI`, `JS`, `JH`, `HD`, `PP`) and enters `ESCPR` mode.
+2. `setq` and `setj`, once per job.
+3. For each page: `sttp`, `setn`, any number of `dsnd`, `endp`.
+4. `endj`, reset and a final `REMOTE1` block with `JE`.
+
+Each command is `ESC`, a group letter, a **little-endian** 32-bit payload length, a 4-letter name and the payload. Values inside payloads are **big endian**.
+
+## Commands
+
+| Command | Payload |
+| --- | --- |
+| `q setq` | media, quality (0 draft, 1 standard, 2 high), grayscale (0/1), brightness, contrast, saturation (signed bytes), palette type, palette size (16 bits) |
+| `j setj` | paper width and height (32 bits each), top and left margins (16 bits each), printable width and height (32 bits each), resolution (0 = 360 dpi), head direction |
+| `p sttp` | empty |
+| `p setn` | 1 when more pages follow, 0 on the last page |
+| `d dsnd` | x offset, row (16 bits each), compression (0/1), data length (16 bits), data |
+| `p endp` | 0 |
+| `j endj` | empty |
+
+Pixels are 8-bit RGB. White rows are left out, and a page without rows is fed blank.
+
+## Compression
+
+Works on whole pixels. A control byte `n` below 128 is followed by `n + 1` literal pixels. From 128 up, the next pixel is repeated `257 - n` times. Rows that would not shrink are sent uncompressed.
+
+## Not confirmed
+
+- **Head direction:** the reference output always had 0. The app sends 1 for slow printing, on the assumption that it means one-direction printing.
+- **Draft on plain paper:** value 0 was only seen with photo paper.
+
+If you test either of them on a real printer, please open an issue with the result.

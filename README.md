@@ -1,0 +1,89 @@
+# Verso Print
+
+[Português](README.pt-BR.md)
+
+Android app that prints PDFs and photos on the **Epson L3150**, with guided two-sided printing and booklets. It works on the local network or over a USB cable, with no account, ads or cloud.
+
+> **Status: early version.** The print stream matches the reference driver byte for byte in the tested cases, but the app has not been validated on a physical printer yet. Reports are welcome.
+
+This is an independent project. It is not affiliated with or endorsed by Seiko Epson Corporation. Epson is a trademark of its owner, mentioned only to state compatibility.
+
+## Features
+
+- Two-sided printing in batches, with instructions for turning the paper
+- Booklets, in one fold or several
+- 1, 2 or 4 pages per side, page ranges, copies and shades of gray
+- Standard and high quality, several paper types and sizes
+- Preview of every side before printing
+- Continues from the right sheet after a jam or a dropped connection
+- English and Brazilian Portuguese
+
+Slow (one-direction) printing and draft quality are available as **experimental** options. Borderless printing, scanning and ink levels are not supported yet.
+
+## Two-sided printing
+
+The L3150 cannot turn paper by itself. The app prints the fronts of a batch, asks you to turn the stack, and prints the backs. The default batch has 20 sheets and the maximum is 30, the limit in the printer manual. If a sheet jams, only that batch is affected.
+
+Before the first two-sided job, open **Printer > Two-sided setup** and print the 3-sheet test. Two switches correct the order and the direction of the backs.
+
+## Connection
+
+- **Wi-Fi:** the printer is found automatically, or you can type its IP address. The app asks Android for the Wi-Fi network explicitly, so traffic does not go to mobile data. It retries while the printer wakes up, and searches again if the address changed. Reserving an IP for the printer in the router still helps.
+- **USB:** connect the printer's cable to the phone with an OTG adapter.
+
+An app cannot fix a weak signal. The L3150 only uses 2.4 GHz Wi-Fi.
+
+## Privacy and security
+
+- Only private network addresses are accepted. Android's `INTERNET` permission is required to open any network connection, including local ones.
+- There is no analytics and no server.
+- Documents are copied to private storage and deleted when closed, or the next time the app starts.
+- Data travels unencrypted on the local network, as with any printer on port 9100. Avoid untrusted networks.
+
+## Building
+
+You need JDK 17 and the Android SDK (platform 35). On Windows, use `gradlew.bat`.
+
+```sh
+./gradlew :core:test            # tests
+./gradlew :app:installDebug     # build and install on a connected phone
+```
+
+Every CI run also attaches a debug APK.
+
+### Printing from a computer
+
+The same engine has a command line version, useful for testing the printer without a phone:
+
+```sh
+./gradlew :cli:installDist
+cli/build/install/verso/bin/verso document.pdf --preview out --mode booklet
+cli/build/install/verso/bin/verso document.pdf --host 192.168.0.50 --mode duplex
+cli/build/install/verso/bin/verso document.pdf --usb /dev/usb/lp0 --quality high
+```
+
+### Project layout
+
+| Module | Contents |
+| --- | --- |
+| `core` | Protocol encoder, sheet planning, page geometry, network. Pure Kotlin. |
+| `cli` | Command line tool |
+| `app` | Android app |
+
+The printer language is described in [docs/PROTOCOL.md](docs/PROTOCOL.md).
+
+## Releasing
+
+1. Create a signing key once and keep a backup. Losing it means users cannot update the app.
+   ```sh
+   keytool -genkeypair -keystore release.jks -alias verso -keyalg RSA -keysize 4096 -validity 10000
+   ```
+2. In **Settings > Secrets and variables > Actions**, add `KEYSTORE_BASE64` (output of `base64 -w0 release.jks`), `KEYSTORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD`.
+3. Raise `versionCode` and `versionName` in `app/build.gradle.kts`, then push a tag:
+   ```sh
+   git tag v0.1.0 && git push origin v0.1.0
+   ```
+
+## License
+
+[MIT](LICENSE)
