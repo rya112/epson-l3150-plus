@@ -39,6 +39,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 data class UiState(
+    /** Changes with every opened document, even when the name repeats. */
+    val documentId: Int = 0,
     val documentName: String? = null,
     val pageCount: Int = 0,
     val loading: Boolean = false,
@@ -102,7 +104,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             document = opened
             mutableState.update {
                 it.copy(
-                    loading = false, documentName = opened.name, pageCount = opened.pageCount,
+                    loading = false, documentId = it.documentId + 1, documentName = opened.name, pageCount = opened.pageCount,
                     range = "", rangeValid = true, sheets = emptyList(), passes = emptyList(),
                 )
             }

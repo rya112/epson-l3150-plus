@@ -33,9 +33,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -119,7 +120,7 @@ private fun SheetPreviews(state: UiState, model: MainViewModel) {
     ) {
         itemsIndexed(sides) { _, (number, side) ->
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                SidePreview(side, state.settings.paper, model)
+                SidePreview(state.documentId, side, state.settings.paper, model)
                 val label = if (side.isBack) R.string.sheet_back else R.string.sheet_front
                 Text(stringResource(label, number), style = MaterialTheme.typography.labelMedium)
             }
@@ -128,8 +129,9 @@ private fun SheetPreviews(state: UiState, model: MainViewModel) {
 }
 
 @Composable
-private fun SidePreview(side: Side, paper: Paper, model: MainViewModel) {
-    val bitmap by produceState<Bitmap?>(null, side, paper) { value = model.preview(side, paper, PREVIEW_WIDTH) }
+private fun SidePreview(documentId: Int, side: Side, paper: Paper, model: MainViewModel) {
+    var bitmap by remember(documentId, side, paper) { mutableStateOf<Bitmap?>(null) }
+    LaunchedEffect(documentId, side, paper) { bitmap = model.preview(side, paper, PREVIEW_WIDTH) }
     val ratio = paper.widthMm.toFloat() / paper.heightMm.toFloat()
     val shown = if (side.landscape) 1 / ratio else ratio
     Box(
