@@ -53,7 +53,6 @@ android {
 
     lint {
         abortOnError = true
-        textReport = true
     }
 }
 
@@ -72,5 +71,5 @@ dependencies {
     implementation(libs.lifecycle.runtime)
     implementation(libs.core.ktx)
     implementation(libs.coroutines.android)
-    testImplementation(libs.kotlin.test)
+    testImplementation(libs.kotlin.test.junit)
 }
