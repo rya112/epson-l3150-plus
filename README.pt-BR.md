@@ -1,0 +1,89 @@
+# Verso Print
+
+[English](README.md)
+
+App Android que imprime PDFs e fotos na **Epson L3150**, com frente e verso guiado e livretos. Funciona na rede local ou por cabo USB, sem conta, anúncios ou nuvem.
+
+> **Situação: versão inicial.** Os dados enviados são idênticos, byte a byte, aos do driver de referência nos casos testados, mas o app ainda não foi validado em uma impressora física. Relatos são bem-vindos.
+
+Este é um projeto independente. Não é afiliado à Seiko Epson Corporation nem endossado por ela. Epson é marca de sua proprietária, citada apenas para indicar compatibilidade.
+
+## Recursos
+
+- Frente e verso em lotes, com instruções para virar o papel
+- Livretos, em um caderno ou em vários
+- 1, 2 ou 4 páginas por lado, intervalo de páginas, cópias e tons de cinza
+- Qualidade padrão e alta, vários tipos e tamanhos de papel
+- Prévia de cada lado antes de imprimir
+- Continua da folha certa depois de um atolamento ou queda de conexão
+- Português do Brasil e inglês
+
+A impressão lenta (em um só sentido) e a qualidade rascunho são opções **experimentais**. Impressão sem bordas, scanner e nível de tinta ainda não são suportados.
+
+## Frente e verso
+
+A L3150 não vira o papel sozinha. O app imprime as frentes de um lote, pede para você virar o maço e imprime os versos. O lote padrão tem 20 folhas e o máximo é 30, o limite do manual da impressora. Se uma folha atolar, só aquele lote é afetado.
+
+Antes do primeiro trabalho em frente e verso, abra **Impressora > Ajuste do frente e verso** e imprima o teste de 3 folhas. Duas chaves corrigem a ordem e a direção dos versos.
+
+## Conexão
+
+- **Wi-Fi:** a impressora é encontrada automaticamente, ou você digita o endereço IP. O app pede a rede Wi-Fi ao Android de forma explícita, para o tráfego não ir para os dados móveis. Ele tenta de novo enquanto a impressora acorda e refaz a busca se o endereço mudou. Reservar um IP para a impressora no roteador continua ajudando.
+- **USB:** ligue o cabo da impressora ao celular com um adaptador OTG.
+
+Um app não corrige sinal fraco. A L3150 só usa Wi-Fi de 2,4 GHz.
+
+## Privacidade e segurança
+
+- Só são aceitos endereços de rede privada. O Android exige a permissão `INTERNET` para abrir qualquer conexão de rede, inclusive local.
+- Não há coleta de dados nem servidor.
+- Os documentos são copiados para o armazenamento privado e apagados ao fechar, ou na próxima abertura do app.
+- Os dados trafegam sem criptografia na rede local, como em qualquer impressora na porta 9100. Evite redes não confiáveis.
+
+## Compilação
+
+É preciso ter JDK 17 e o SDK do Android (plataforma 35). No Windows, use `gradlew.bat`.
+
+```sh
+./gradlew :core:test            # testes
+./gradlew :app:installDebug     # compila e instala no celular conectado
+```
+
+Cada execução do CI também anexa um APK de depuração.
+
+### Imprimir pelo computador
+
+O mesmo motor tem uma versão de linha de comando, útil para testar a impressora sem o celular:
+
+```sh
+./gradlew :cli:installDist
+cli/build/install/verso/bin/verso documento.pdf --preview saida --mode booklet
+cli/build/install/verso/bin/verso documento.pdf --host 192.168.0.50 --mode duplex
+cli/build/install/verso/bin/verso documento.pdf --usb /dev/usb/lp0 --quality high
+```
+
+### Organização do projeto
+
+| Módulo | Conteúdo |
+| --- | --- |
+| `core` | Codificador do protocolo, planejamento das folhas, geometria e rede. Kotlin puro. |
+| `cli` | Ferramenta de linha de comando |
+| `app` | App Android |
+
+A linguagem da impressora está descrita em [docs/PROTOCOL.pt-BR.md](docs/PROTOCOL.pt-BR.md).
+
+## Publicação
+
+1. Crie uma chave de assinatura uma única vez e guarde um backup. Sem ela, os usuários não conseguem atualizar o app.
+   ```sh
+   keytool -genkeypair -keystore release.jks -alias verso -keyalg RSA -keysize 4096 -validity 10000
+   ```
+2. Em **Settings > Secrets and variables > Actions**, adicione `KEYSTORE_BASE64` (saída de `base64 -w0 release.jks`), `KEYSTORE_PASSWORD`, `KEY_ALIAS` e `KEY_PASSWORD`.
+3. Aumente `versionCode` e `versionName` em `app/build.gradle.kts` e envie uma tag:
+   ```sh
+   git tag v0.1.0 && git push origin v0.1.0
+   ```
+
+## Licença
+
+[MIT](LICENSE)

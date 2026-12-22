@@ -1,0 +1,41 @@
+# Protocolo de impressão
+
+[English](PROTOCOL.md)
+
+Notas sobre os dados ESC/P-R aceitos pela L3150. Foram obtidas observando a saída do driver Linux empacotado (1.7.17) para documentos nossos. Nenhum código-fonte do driver foi usado ou copiado, e as contribuições também não devem incluí-lo.
+
+Os dados vão sem alteração para a porta TCP 9100 ou para a interface USB de impressora.
+
+## Estrutura
+
+1. Prefixo: sai do modo de pacotes, reinicia a impressora, envia o bloco `REMOTE1` (`TI`, `JS`, `JH`, `HD`, `PP`) e entra no modo `ESCPR`.
+2. `setq` e `setj`, uma vez por trabalho.
+3. Para cada página: `sttp`, `setn`, qualquer quantidade de `dsnd`, `endp`.
+4. `endj`, reinício e um bloco `REMOTE1` final com `JE`.
+
+Cada comando é formado por `ESC`, uma letra de grupo, o tamanho do conteúdo em 32 bits **little endian**, um nome de 4 letras e o conteúdo. Os valores dentro do conteúdo são **big endian**.
+
+## Comandos
+
+| Comando | Conteúdo |
+| --- | --- |
+| `q setq` | papel, qualidade (0 rascunho, 1 padrão, 2 alta), tons de cinza (0/1), brilho, contraste, saturação (bytes com sinal), tipo de paleta, tamanho da paleta (16 bits) |
+| `j setj` | largura e altura do papel (32 bits cada), margens superior e esquerda (16 bits cada), largura e altura imprimíveis (32 bits cada), resolução (0 = 360 dpi), sentido da cabeça |
+| `p sttp` | vazio |
+| `p setn` | 1 quando há mais páginas, 0 na última |
+| `d dsnd` | deslocamento x, linha (16 bits cada), compressão (0/1), tamanho dos dados (16 bits), dados |
+| `p endp` | 0 |
+| `j endj` | vazio |
+
+Os pixels são RGB de 8 bits. Linhas brancas são omitidas, e uma página sem linhas passa em branco.
+
+## Compressão
+
+Trabalha com pixels inteiros. Um byte de controle `n` menor que 128 é seguido por `n + 1` pixels literais. A partir de 128, o próximo pixel é repetido `257 - n` vezes. Linhas que não diminuiriam vão sem compressão.
+
+## Não confirmado
+
+- **Sentido da cabeça:** a saída de referência sempre trouxe 0. O app envia 1 na impressão lenta, supondo que signifique impressão em um só sentido.
+- **Rascunho em papel comum:** o valor 0 só apareceu com papel fotográfico.
+
+Se você testar algum deles em uma impressora real, abra uma issue com o resultado.
