@@ -130,7 +130,7 @@
     <string name="front">Front</string>
     <string name="back_side">Back</string>
     <string name="orientation">Orientation</string>
-    <string name="orientation_auto">Automatic</string>
+    <string name="orientation_auto">Auto</string>
     <string name="orientation_portrait">Portrait</string>
     <string name="orientation_landscape">Landscape</string>
     <string name="orientation_auto_hint">Follows the document and turns pages when that uses the paper better.</string>

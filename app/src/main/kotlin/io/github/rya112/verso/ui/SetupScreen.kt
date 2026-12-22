@@ -8,12 +8,14 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -181,7 +183,7 @@ private fun Controls(state: UiState, model: MainViewModel, modifier: Modifier, o
     val booklet = state.layout.mode == LayoutMode.BOOKLET
     Surface(shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
         Column(modifier.navigationBarsPadding().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Tile(R.string.layout, modeName(state.layout.mode), Modifier.weight(1f)) { open(OptionPanel.LAYOUT) }
                 Tile(R.string.pages_per_side, if (booklet) "2" else "${state.layout.pagesPerSide}", Modifier.weight(1f), !booklet) {
                     open(OptionPanel.PER_SIDE)
@@ -189,7 +191,7 @@ private fun Controls(state: UiState, model: MainViewModel, modifier: Modifier, o
                 val orientation = if (booklet) stringResource(R.string.orientation_landscape) else orientationName(state.layout.orientation)
                 Tile(R.string.orientation, orientation, Modifier.weight(1f), !booklet) { open(OptionPanel.ORIENTATION) }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Tile(R.string.paper, paperName(state.settings.paper), Modifier.weight(1f)) { open(OptionPanel.PAPER) }
                 Tile(R.string.quality, qualityName(state.settings.quality), Modifier.weight(1f)) { open(OptionPanel.QUALITY) }
                 val range = state.range.ifBlank { stringResource(R.string.all_pages) }
@@ -213,7 +215,7 @@ private fun Controls(state: UiState, model: MainViewModel, modifier: Modifier, o
 @Composable
 private fun Tile(label: Int, value: String, modifier: Modifier, enabled: Boolean = true, onClick: () -> Unit) {
     Surface(
-        onClick = onClick, modifier = modifier, enabled = enabled, shape = MaterialTheme.shapes.medium,
+        onClick = onClick, modifier = modifier.fillMaxHeight(), enabled = enabled, shape = MaterialTheme.shapes.medium,
         color = if (enabled) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
         contentColor = if (enabled) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
     ) {
