@@ -121,16 +121,11 @@
         <item quantity="one">Wait for %1$d sheet to come out</item>
         <item quantity="other">Wait for all %1$d sheets to come out</item>
     </plurals>
-    <plurals name="wait_last_pages">
-        <item quantity="one">The last sheet shows page %1$s.</item>
-        <item quantity="other">The last sheet shows pages %1$s.</item>
-    </plurals>
+    <string name="wait_last_pages">Pages on the last sheet: %1$s.</string>
     <plurals name="wait_done">
-        <item quantity="one">The sheet is out</item>
+        <item quantity="one">%1$d sheet is out</item>
         <item quantity="other">All %1$d sheets are out</item>
     </plurals>
-    <plurals name="turns">
-        <item quantity="one">All fronts are printed first. You turn the whole stack once, then the backs are printed.</item>
-        <item quantity="other">The job is split into %1$d batches. In each one, all fronts are printed, you turn the stack, then the backs are printed.</item>
-    </plurals>
+    <string name="turn_once">All fronts are printed first. You turn the whole stack once, then the backs are printed.</string>
+    <string name="turn_batches">The job is split into %1$d batches. In each one, all fronts are printed, you turn the stack, then the backs are printed.</string>
 </resources>

@@ -118,7 +118,7 @@ private fun ColumnScope.SheetsComingOut(printed: Pass, model: MainViewModel, onA
     val lastPages = printed.sides.last().slots.filterNotNull().map { it + 1 }
     if (lastPages.isNotEmpty()) {
         Text(
-            pluralStringResource(R.plurals.wait_last_pages, lastPages.size, lastPages.joinToString()),
+            stringResource(R.string.wait_last_pages, lastPages.joinToString()),
             style = MaterialTheme.typography.bodyLarge,
         )
     }

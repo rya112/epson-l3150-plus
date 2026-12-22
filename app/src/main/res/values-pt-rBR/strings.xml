@@ -125,19 +125,12 @@
         <item quantity="many">Espere as %1$d folhas saírem</item>
         <item quantity="other">Espere as %1$d folhas saírem</item>
     </plurals>
-    <plurals name="wait_last_pages">
-        <item quantity="one">A última folha mostra a página %1$s.</item>
-        <item quantity="many">A última folha mostra as páginas %1$s.</item>
-        <item quantity="other">A última folha mostra as páginas %1$s.</item>
-    </plurals>
+    <string name="wait_last_pages">Páginas na última folha: %1$s.</string>
     <plurals name="wait_done">
-        <item quantity="one">A folha já saiu</item>
+        <item quantity="one">%1$d folha já saiu</item>
         <item quantity="many">As %1$d folhas já saíram</item>
         <item quantity="other">As %1$d folhas já saíram</item>
     </plurals>
-    <plurals name="turns">
-        <item quantity="one">Primeiro saem todas as frentes. Você vira o maço inteiro uma vez e saem os versos.</item>
-        <item quantity="many">A impressão será dividida em %1$d lotes. Em cada um, saem todas as frentes, você vira o maço e saem os versos.</item>
-        <item quantity="other">A impressão será dividida em %1$d lotes. Em cada um, saem todas as frentes, você vira o maço e saem os versos.</item>
-    </plurals>
+    <string name="turn_once">Primeiro saem todas as frentes. Você vira o maço inteiro uma vez e saem os versos.</string>
+    <string name="turn_batches">A impressão será dividida em %1$d lotes. Em cada um, saem todas as frentes, você vira o maço e saem os versos.</string>
 </resources>

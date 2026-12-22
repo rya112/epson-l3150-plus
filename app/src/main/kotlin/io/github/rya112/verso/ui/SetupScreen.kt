@@ -178,7 +178,12 @@ private fun LayoutSection(state: UiState, model: MainViewModel) {
         }
         if (layout.mode != LayoutMode.SINGLE_SIDED) {
             val turns = state.passes.count { it.isBackPass }
-            if (turns > 0) Text(pluralStringResource(R.plurals.turns, turns, turns), style = MaterialTheme.typography.bodyLarge)
+            if (turns > 0) {
+                Text(
+                    if (turns == 1) stringResource(R.string.turn_once) else stringResource(R.string.turn_batches, turns),
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+            }
             if (state.settings.paper == Paper.LEGAL) {
                 Hint(stringResource(R.string.batch_legal))
             } else {
