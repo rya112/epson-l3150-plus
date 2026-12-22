@@ -1,0 +1,28 @@
+# Architecture
+
+[Português](ARCHITECTURE.pt-BR.md)
+
+`core` knows nothing about Android. `app` and `cli` depend on it, never the other way round.
+
+## From file to paper
+
+1. `DocumentLoader` copies the shared file to private storage and opens it as a `DocumentSource`.
+2. `SheetPlanner.sheets` places pages on sheets (one side, two sides, booklet).
+3. `SheetPlanner.passes` splits the sheets into passes: everything printed without touching the paper.
+4. `PrintEngine` runs one pass at a time and publishes a `PrintState`.
+5. `PrintJob` asks a `SideRenderer` for strips of 1024 rows, and `EscprWriter` encodes them.
+6. A `PrinterSession` (Wi-Fi or USB) carries the bytes.
+
+## Decisions
+
+- **The engine outlives the screens.** It belongs to `PlusApp`, and `PrintService` keeps the process alive during a job.
+- **Data is never resent automatically.** The printer buffers pages, so the app cannot know what came out. After a failure, the user says how many sheets are good.
+- **The user confirms that the paper is out.** The end of the data is not the end of the printing.
+- **Pages are painted in strips**, so a full page (about 48 MB) never sits in memory.
+- **`PrintEngine` receives its connection, renderer and system services**, which lets the tests run without a device or a printer.
+- **Wi-Fi is requested explicitly**, because Android may prefer mobile data when the Wi-Fi has no internet.
+
+## Known limits
+
+- An open job does not survive the end of the process.
+- `MainViewModel` holds the state of every setup screen. The scanner should get its own.

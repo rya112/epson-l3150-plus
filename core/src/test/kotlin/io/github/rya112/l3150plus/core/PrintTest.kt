@@ -31,6 +31,13 @@ class PrintTest {
     }
 
     @Test
+    fun renderingFailuresAreNotConnectionFailures() {
+        assertFailsWith<RenderException> {
+            PrintJob.send(ByteArrayOutputStream(), settings, sides, { _, _, _, _, _ -> throw java.io.IOException("bad page") })
+        }
+    }
+
+    @Test
     fun cancellationStopsTheJob() {
         assertFailsWith<PrintCancelledException> {
             PrintJob.send(ByteArrayOutputStream(), settings, sides, renderer, isCancelled = { true })

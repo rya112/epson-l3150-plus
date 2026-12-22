@@ -228,4 +228,14 @@
     <string name="two_sided_2">Do not change the order of the sheets, and put the same edge in first.</string>
     <string name="two_sided_3">If it is still wrong, print the 3-sheet test and adjust the two switches.</string>
     <string name="solved_check">It worked, check now</string>
+    <string name="topic_codes">The printer does not connect</string>
+    <string name="topic_codes_summary">Print its report and look up the error code</string>
+    <string name="codes_text">Press the network status button and release it before 7 seconds. The printer prints a connection report.</string>
+    <string name="codes_question">Which code does the report show?</string>
+    <string name="code_1">The Wi-Fi of the printer is off. Connect it again, for example with the WPS button.</string>
+    <string name="code_2">The network was not found, or the name or password is wrong. Check that the router is on, close by and offers 2.4 GHz. If the password changed, connect the printer again.</string>
+    <string name="code_5">The security type does not match. Set the router to WPA2, not WPA3 only, and restore the network settings of the printer.</string>
+    <string name="code_6">The router refused the printer. Turn off MAC address filtering or add the printer to it, and check the limit of connected devices.</string>
+    <string name="code_8">The printer got no IP address. Turn on DHCP in the router.</string>
+    <string name="code_9">The printer is on the Wi-Fi, but the addresses do not work. Restart the router and the printer. If the printer has a fixed IP, switch it to automatic.</string>
 </resources>

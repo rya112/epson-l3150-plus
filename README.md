@@ -8,6 +8,13 @@ Android app that prints PDFs and photos on the **Epson L3150**, with guided two-
 
 This is an independent project. It is not affiliated with or endorsed by Seiko Epson Corporation. Epson is a trademark of its owner, mentioned only to state compatibility.
 
+<p>
+  <img src="docs/images/setup.png" width="200" alt="Setting up a two-sided job">
+  <img src="docs/images/progress.png" width="200" alt="Map of the sheets while printing">
+  <img src="docs/images/turn.png" width="200" alt="How to turn the stack">
+  <img src="docs/images/help.png" width="200" alt="Guide to connect the printer">
+</p>
+
 ## Features
 
 - Two-sided printing in batches, with instructions for turning the paper
@@ -47,8 +54,8 @@ An app cannot fix a weak signal. The L3150 only uses 2.4 GHz Wi-Fi.
 You need JDK 17 and the Android SDK (platform 35). On Windows, use `gradlew.bat`.
 
 ```sh
-./gradlew :core:test            # tests
-./gradlew :app:installDebug     # build and install on a connected phone
+./gradlew :core:test :app:testDebugUnitTest   # tests
+./gradlew :app:installDebug                    # build and install on a connected phone
 ```
 
 Every CI run also attaches a debug APK.
@@ -72,7 +79,7 @@ cli/build/install/l3150plus/bin/l3150plus document.pdf --usb /dev/usb/lp0 --qual
 | `cli` | Command line tool |
 | `app` | Android app |
 
-The printer language is described in [docs/PROTOCOL.md](docs/PROTOCOL.md).
+See also the [architecture](docs/ARCHITECTURE.md), the [printer language](docs/PROTOCOL.md), [how to contribute](CONTRIBUTING.md) and the [changelog](CHANGELOG.md).
 
 ## Releasing
 
@@ -81,9 +88,9 @@ The printer language is described in [docs/PROTOCOL.md](docs/PROTOCOL.md).
    keytool -genkeypair -keystore release.jks -alias l3150plus -keyalg RSA -keysize 4096 -validity 10000
    ```
 2. In **Settings > Secrets and variables > Actions**, add `KEYSTORE_BASE64` (output of `base64 -w0 release.jks`), `KEYSTORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD`.
-3. Raise `versionCode` and `versionName` in `app/build.gradle.kts`, then push a tag:
+3. Raise `versionCode` and `versionName` in `app/build.gradle.kts`, update both changelogs, then push a tag:
    ```sh
-   git tag v0.1.0 && git push origin v0.1.0
+   git tag v1.0.0 && git push origin v1.0.0
    ```
 
 ## License

@@ -1,0 +1,28 @@
+# Arquitetura
+
+[English](ARCHITECTURE.md)
+
+O `core` não conhece o Android. `app` e `cli` dependem dele, nunca o contrário.
+
+## Do arquivo ao papel
+
+1. `DocumentLoader` copia o arquivo compartilhado para o armazenamento privado e o abre como `DocumentSource`.
+2. `SheetPlanner.sheets` distribui as páginas nas folhas (só frente, frente e verso, livreto).
+3. `SheetPlanner.passes` divide as folhas em passadas: tudo que é impresso sem mexer no papel.
+4. `PrintEngine` executa uma passada por vez e publica um `PrintState`.
+5. `PrintJob` pede faixas de 1024 linhas a um `SideRenderer`, e `EscprWriter` as codifica.
+6. Uma `PrinterSession` (Wi-Fi ou USB) transporta os bytes.
+
+## Decisões
+
+- **O motor vive mais que as telas.** Ele pertence ao `PlusApp`, e o `PrintService` mantém o processo vivo durante um trabalho.
+- **Os dados nunca são reenviados automaticamente.** A impressora guarda páginas na memória, então o app não sabe o que saiu. Depois de uma falha, o usuário informa quantas folhas estão boas.
+- **O usuário confirma que o papel saiu.** O fim dos dados não é o fim da impressão.
+- **As páginas são pintadas em faixas**, para nunca manter uma página inteira (cerca de 48 MB) na memória.
+- **O `PrintEngine` recebe a conexão, o renderizador e os serviços do sistema**, o que permite testar sem celular nem impressora.
+- **O Wi-Fi é pedido de forma explícita**, porque o Android pode preferir os dados móveis quando o Wi-Fi está sem internet.
+
+## Limites conhecidos
+
+- Um trabalho aberto não sobrevive ao fim do processo.
+- O `MainViewModel` guarda o estado de todas as telas de preparação. O scanner deve ter o seu próprio.

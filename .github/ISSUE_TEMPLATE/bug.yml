@@ -1,0 +1,30 @@
+name: Problem / Problema
+description: Something does not work. / Algo não funciona.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened? / O que aconteceu?
+      description: What you did, what you expected and what came out. / O que você fez, o que esperava e o que saiu.
+    validations:
+      required: true
+  - type: dropdown
+    id: connection
+    attributes:
+      label: Connection / Conexão
+      options: ["Wi-Fi", "Wi-Fi Direct", "USB"]
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: App version, phone and Android version / Versão do app, celular e versão do Android
+    validations:
+      required: true
+  - type: textarea
+    id: usb
+    attributes:
+      label: USB details / Detalhes do USB
+      description: For USB problems, the text under Printer > Show USB details. / Para problemas de USB, o texto em Impressora > Mostrar detalhes do USB.
+      render: text

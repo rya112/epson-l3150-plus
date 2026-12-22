@@ -8,6 +8,13 @@ App Android que imprime PDFs e fotos na **Epson L3150**, com frente e verso guia
 
 Este é um projeto independente. Não é afiliado à Seiko Epson Corporation nem endossado por ela. Epson é marca de sua proprietária, citada apenas para indicar compatibilidade.
 
+<p>
+  <img src="docs/images/setup.png" width="200" alt="Preparação de uma impressão em frente e verso">
+  <img src="docs/images/progress.png" width="200" alt="Mapa das folhas durante a impressão">
+  <img src="docs/images/turn.png" width="200" alt="Como virar o maço">
+  <img src="docs/images/help.png" width="200" alt="Guia para conectar a impressora">
+</p>
+
 ## Recursos
 
 - Frente e verso em lotes, com instruções para virar o papel
@@ -47,8 +54,8 @@ Um app não corrige sinal fraco. A L3150 só usa Wi-Fi de 2,4 GHz.
 É preciso ter JDK 17 e o SDK do Android (plataforma 35). No Windows, use `gradlew.bat`.
 
 ```sh
-./gradlew :core:test            # testes
-./gradlew :app:installDebug     # compila e instala no celular conectado
+./gradlew :core:test :app:testDebugUnitTest   # testes
+./gradlew :app:installDebug                    # compila e instala no celular conectado
 ```
 
 Cada execução do CI também anexa um APK de depuração.
@@ -72,7 +79,7 @@ cli/build/install/l3150plus/bin/l3150plus documento.pdf --usb /dev/usb/lp0 --qua
 | `cli` | Ferramenta de linha de comando |
 | `app` | App Android |
 
-A linguagem da impressora está descrita em [docs/PROTOCOL.pt-BR.md](docs/PROTOCOL.pt-BR.md).
+Veja também a [arquitetura](docs/ARCHITECTURE.pt-BR.md), a [linguagem da impressora](docs/PROTOCOL.pt-BR.md), [como contribuir](CONTRIBUTING.pt-BR.md) e o [histórico de versões](CHANGELOG.pt-BR.md).
 
 ## Publicação
 
@@ -81,9 +88,9 @@ A linguagem da impressora está descrita em [docs/PROTOCOL.pt-BR.md](docs/PROTOC
    keytool -genkeypair -keystore release.jks -alias l3150plus -keyalg RSA -keysize 4096 -validity 10000
    ```
 2. Em **Settings > Secrets and variables > Actions**, adicione `KEYSTORE_BASE64` (saída de `base64 -w0 release.jks`), `KEYSTORE_PASSWORD`, `KEY_ALIAS` e `KEY_PASSWORD`.
-3. Aumente `versionCode` e `versionName` em `app/build.gradle.kts` e envie uma tag:
+3. Aumente `versionCode` e `versionName` em `app/build.gradle.kts`, atualize os dois históricos e envie uma tag:
    ```sh
-   git tag v0.1.0 && git push origin v0.1.0
+   git tag v1.0.0 && git push origin v1.0.0
    ```
 
 ## Licença

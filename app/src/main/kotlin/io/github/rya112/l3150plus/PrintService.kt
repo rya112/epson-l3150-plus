@@ -23,10 +23,12 @@ import kotlinx.coroutines.launch
 class PrintService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var observing = false
+    private var lastStartId = 0
 
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        lastStartId = startId
         val engine = (application as PlusApp).engine
         val manager = getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(
@@ -39,8 +41,12 @@ class PrintService : Service() {
             observing = true
             scope.launch {
                 engine.state.collect { state ->
-                    if (state is PrintState.Idle || state is PrintState.Finished) stopSelf()
-                    else manager.notify(ID, notification(state))
+                    if (state is PrintState.Idle || state is PrintState.Finished) {
+                        // With the id, a start that is still on its way is not dropped.
+                        stopSelf(lastStartId)
+                    } else {
+                        manager.notify(ID, notification(state))
+                    }
                 }
             }
         }

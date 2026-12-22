@@ -1,0 +1,35 @@
+# Histórico de versões
+
+[English](CHANGELOG.md)
+
+## 0.3.1
+
+- A ajuda explica os códigos de erro do relatório de conexão da impressora
+- Escolher vários PDFs não descarta mais todos menos o primeiro
+- Cancelar bem no fim de uma passada não é mais tratado como sucesso
+- Mensagens mais claras: uma página danificada não aparece como falha de conexão
+- Um arquivo compartilhado com um trabalho concluído na tela agora abre
+- Menos trabalho por página ao imprimir PDFs e cancelamento por USB mais seguro
+- Arquivos compartilhados têm limite de 500 MB
+
+## 0.3.0
+
+- Novo nome, L3150 Plus
+- Seção de ajuda com verificação da conexão e guias passo a passo
+
+## 0.2.0
+
+- Orientação do papel e novo layout
+- Problemas podem ser relatados depois que todos os dados foram enviados
+
+## 0.1.2
+
+- O app espera todas as folhas antes de pedir para virar o papel
+
+## 0.1.1
+
+- A impressora USB é detectada com o app aberto
+
+## 0.1.0
+
+- Primeira versão

@@ -1,0 +1,35 @@
+# Changelog
+
+[Português](CHANGELOG.pt-BR.md)
+
+## 0.3.1
+
+- Help explains the error codes of the printer's connection report
+- Choosing several PDFs no longer drops all but the first
+- Cancelling at the very end of a pass is no longer taken as success
+- Clearer messages: a damaged page is not reported as a connection failure
+- A file shared while a finished job is on screen now opens
+- Less work per page when printing PDFs, and safer USB cancellation
+- Shared files are limited to 500 MB
+
+## 0.3.0
+
+- New name, L3150 Plus
+- Help section with a connection check and step-by-step guides
+
+## 0.2.0
+
+- Paper orientation and new layout
+- Problems can be reported after all data was sent
+
+## 0.1.2
+
+- The app waits for every sheet before asking to turn the paper
+
+## 0.1.1
+
+- The USB printer is detected while the app is open
+
+## 0.1.0
+
+- First version

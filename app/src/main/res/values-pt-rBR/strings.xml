@@ -234,4 +234,14 @@
     <string name="two_sided_2">Não mude a ordem das folhas e coloque a mesma borda para entrar primeiro.</string>
     <string name="two_sided_3">Se continuar errado, imprima o teste de 3 folhas e ajuste as duas chaves.</string>
     <string name="solved_check">Deu certo, verificar</string>
+    <string name="topic_codes">A impressora não conecta</string>
+    <string name="topic_codes_summary">Imprima o relatório dela e consulte o código do erro</string>
+    <string name="codes_text">Aperte o botão estado da rede e solte antes de 7 segundos. A impressora imprime um relatório de conexão.</string>
+    <string name="codes_question">Qual código aparece no relatório?</string>
+    <string name="code_1">O Wi-Fi da impressora está desligado. Conecte de novo, por exemplo pelo botão WPS.</string>
+    <string name="code_2">A rede não foi encontrada, ou o nome ou a senha estão errados. Confira se o roteador está ligado, perto e com 2,4 GHz. Se a senha mudou, conecte a impressora de novo.</string>
+    <string name="code_5">O tipo de segurança não combina. Configure o roteador para WPA2, não só WPA3, e restaure as configurações de rede da impressora.</string>
+    <string name="code_6">O roteador recusou a impressora. Desative o filtro de endereço MAC ou inclua a impressora nele, e confira o limite de aparelhos conectados.</string>
+    <string name="code_8">A impressora não recebeu endereço IP. Ative o DHCP no roteador.</string>
+    <string name="code_9">A impressora está no Wi-Fi, mas os endereços não funcionam. Reinicie o roteador e a impressora. Se ela usa IP fixo, mude para automático.</string>
 </resources>
