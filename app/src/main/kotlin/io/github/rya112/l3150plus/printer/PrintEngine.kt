@@ -101,6 +101,11 @@ class PrintEngine(private val context: Context) {
         scope.launch { runCatching { open?.abort() } }
     }
 
+    /** Lets a stopped job go on with the printer the user just chose. */
+    fun useTarget(printer: PrinterTarget) {
+        if (state.value !is PrintState.Printing) target = printer
+    }
+
     /** Forgets a job that is not printing at the moment. */
     fun dismiss() {
         if (state.value is PrintState.Printing) return

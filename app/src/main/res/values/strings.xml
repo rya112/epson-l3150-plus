@@ -227,4 +227,5 @@
     <string name="two_sided_1">Wait for every sheet to come out before touching the paper, and turn the whole stack at once.</string>
     <string name="two_sided_2">Do not change the order of the sheets, and put the same edge in first.</string>
     <string name="two_sided_3">If it is still wrong, print the 3-sheet test and adjust the two switches.</string>
+    <string name="solved_check">It worked, check now</string>
 </resources>

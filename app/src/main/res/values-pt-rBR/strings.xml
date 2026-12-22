@@ -233,4 +233,5 @@
     <string name="two_sided_1">Espere todas as folhas saírem antes de mexer no papel e vire o maço inteiro de uma vez.</string>
     <string name="two_sided_2">Não mude a ordem das folhas e coloque a mesma borda para entrar primeiro.</string>
     <string name="two_sided_3">Se continuar errado, imprima o teste de 3 folhas e ajuste as duas chaves.</string>
+    <string name="solved_check">Deu certo, verificar</string>
 </resources>

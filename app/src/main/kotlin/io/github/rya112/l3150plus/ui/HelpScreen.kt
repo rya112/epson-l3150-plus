@@ -202,6 +202,11 @@ private fun GuideScreen(guide: Guide, model: MainViewModel, onOpen: (Guide) -> U
             }
             else -> MainButton(stringResource(R.string.done), onClose)
         }
+        if (!last && (guide == Guide.NO_WPS || guide == Guide.DROPS)) {
+            TextButton({ onClose(); model.checkWifi() }, Modifier.align(Alignment.CenterHorizontally)) {
+                Text(stringResource(R.string.solved_check))
+            }
+        }
         if (guide == Guide.WPS && last) {
             TextButton({ onOpen(Guide.NO_WPS) }, Modifier.align(Alignment.CenterHorizontally)) { Text(stringResource(R.string.wps_failed)) }
         }

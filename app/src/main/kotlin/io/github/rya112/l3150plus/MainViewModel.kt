@@ -262,6 +262,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun savePrinter(printer: PrinterTarget) {
         preferences.printer = printer
+        engine.useTarget(printer)
         mutableState.update { it.copy(printer = printer) }
     }
 
