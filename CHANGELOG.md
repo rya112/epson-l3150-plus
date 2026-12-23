@@ -2,6 +2,11 @@
 
 [Português](CHANGELOG.pt-BR.md)
 
+## 0.3.3
+
+- Pages sent over Wi-Fi are no longer cut when the printer takes long to receive them
+- A connection lost at the very end of the data is reported instead of being taken as success
+
 ## 0.3.2
 
 - Updated libraries and build tools; the app now targets Android 16

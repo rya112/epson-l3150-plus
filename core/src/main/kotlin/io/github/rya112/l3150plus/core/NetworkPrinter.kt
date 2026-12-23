@@ -6,6 +6,7 @@ import java.net.Inet6Address
 import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.Socket
+import java.net.SocketTimeoutException
 
 /** Raised when an address is outside the local network. */
 class NotLocalAddressException(address: String) : IOException("$address is not on the local network")
@@ -13,6 +14,7 @@ class NotLocalAddressException(address: String) : IOException("$address is not o
 object NetworkPrinter {
     const val PORT = 9100
     private const val CONNECT_TIMEOUT_MS = 4_000
+    private const val DRAIN_TIMEOUT_MS = 10 * 60_000
     private val RETRY_DELAYS_MS = longArrayOf(0, 1_000, 2_000, 4_000)
 
     /** Accepts numeric private addresses only: no names are resolved and nothing leaves the network. */
@@ -86,16 +88,17 @@ object NetworkPrinter {
 
     /**
      * Ends a job cleanly: signals the end of the data and waits for the printer to take all of
-     * it. Closing at once could reset the connection and lose the last page.
+     * it. The L3150 closes the connection when it is done, which can take minutes, because it
+     * reads at the speed it prints. Closing earlier cuts the page. To cancel, close the socket.
      */
-    fun finish(socket: Socket, timeoutMs: Int = 15_000) {
+    fun finish(socket: Socket, timeoutMs: Int = DRAIN_TIMEOUT_MS) {
         socket.shutdownOutput()
         socket.soTimeout = timeoutMs
         val buffer = ByteArray(256)
         try {
             while (socket.getInputStream().read(buffer) >= 0) Unit
-        } catch (_: IOException) {
-            // The data was already handed over; some firmware just keeps the socket open.
+        } catch (_: SocketTimeoutException) {
+            // A safety net for firmware that keeps the socket open.
         }
         socket.close()
     }
