@@ -1,6 +1,7 @@
 package io.github.rya112.l3150plus.core
 
 import java.io.ByteArrayOutputStream
+import java.io.IOException
 import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.ServerSocket
@@ -76,6 +77,50 @@ class PrintTest {
             reader.join(5_000)
             assertEquals(3, attempts)
             assertContentEquals(expected, received.toByteArray())
+        }
+    }
+
+    @Test
+    fun finishWaitsForASlowPrinter() {
+        val data = ByteArray(300_000) { it.toByte() }
+        val received = ByteArrayOutputStream()
+        var done = false
+        ServerSocket(0, 1, InetAddress.getLoopbackAddress()).use { server ->
+            val printer = thread {
+                server.accept().use {
+                    val chunk = ByteArray(30_000)
+                    while (true) {
+                        val n = it.getInputStream().read(chunk)
+                        if (n < 0) break
+                        received.write(chunk, 0, n)
+                        Thread.sleep(50)
+                    }
+                    done = true
+                }
+            }
+            val socket = Socket(server.inetAddress, server.localPort)
+            socket.getOutputStream().write(data)
+            NetworkPrinter.finish(socket)
+            assertTrue(done, "The connection was closed before the printer took everything")
+            printer.join(5_000)
+            assertContentEquals(data, received.toByteArray())
+        }
+    }
+
+    @Test
+    fun aConnectionLostWhileThePrinterReadsIsAnError() {
+        ServerSocket(0, 1, InetAddress.getLoopbackAddress()).use { server ->
+            val printer = thread {
+                server.accept().use {
+                    it.getInputStream().read()
+                    it.setSoLinger(true, 0) // Closes with a reset.
+                }
+            }
+            Socket(server.inetAddress, server.localPort).use { socket ->
+                socket.getOutputStream().write(ByteArray(1_000))
+                assertFailsWith<IOException> { NetworkPrinter.finish(socket) }
+            }
+            printer.join(5_000)
         }
     }
 }

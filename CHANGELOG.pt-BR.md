@@ -2,6 +2,11 @@
 
 [English](CHANGELOG.md)
 
+## 0.3.3
+
+- Páginas enviadas por Wi-Fi não são mais cortadas quando a impressora demora a recebê-las
+- Uma conexão perdida bem no fim dos dados é avisada, em vez de ser tratada como sucesso
+
 ## 0.3.2
 
 - Bibliotecas e ferramentas atualizadas; o app agora mira o Android 16
