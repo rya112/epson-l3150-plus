@@ -37,15 +37,6 @@ jobs:
         run: |
           set -o pipefail
           ./gradlew --console=plain :core:test :app:testDebugUnitTest :cli:installDist :app:lintDebug :app:assembleDebug :app:assembleRelease 2>&1 | tee build.log
-      # TEMPORARY rehearsal of the release signing
-      - name: Rehearse signing
-        run: |
-          set -o pipefail
-          keytool -genkeypair -keystore /tmp/r.jks -alias k -keyalg RSA -keysize 2048 -validity 2 -storepass testtest -keypass testtest -dname CN=test
-          L3150PLUS_KEYSTORE=/tmp/r.jks L3150PLUS_KEYSTORE_PASSWORD=testtest L3150PLUS_KEY_ALIAS=k L3150PLUS_KEY_PASSWORD=testtest ./gradlew --console=plain :app:testDebugUnitTest :app:lintRelease :app:assembleRelease | tail -5
-          ls -l app/build/outputs/apk/release
-          $(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)/apksigner verify --verbose app/build/outputs/apk/release/app-release.apk
-          $(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)/aapt2 dump badging app/build/outputs/apk/release/app-release.apk | grep -E '^(package|minSdk|targetSdk)'
       - name: Show lint findings
         if: always()
         run: cat app/build/reports/lint-results-debug.txt || true
