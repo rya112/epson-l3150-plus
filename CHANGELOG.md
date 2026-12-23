@@ -2,6 +2,10 @@
 
 [Português](CHANGELOG.pt-BR.md)
 
+## 0.3.2
+
+- Updated libraries and build tools; the app now targets Android 16
+
 ## 0.3.1
 
 - Help explains the error codes of the printer's connection report

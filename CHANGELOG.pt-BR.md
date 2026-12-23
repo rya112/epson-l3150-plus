@@ -2,6 +2,10 @@
 
 [English](CHANGELOG.md)
 
+## 0.3.2
+
+- Bibliotecas e ferramentas atualizadas; o app agora mira o Android 16
+
 ## 0.3.1
 
 - A ajuda explica os códigos de erro do relatório de conexão da impressora

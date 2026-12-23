@@ -51,7 +51,7 @@ An app cannot fix a weak signal. The L3150 only uses 2.4 GHz Wi-Fi.
 
 ## Building
 
-You need JDK 17 and the Android SDK (platform 35). On Windows, use `gradlew.bat`.
+You need JDK 17 and the Android SDK (platform 37.2). On Windows, use `gradlew.bat`.
 
 ```sh
 ./gradlew :core:test :app:testDebugUnitTest   # tests
