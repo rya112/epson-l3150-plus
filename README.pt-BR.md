@@ -15,6 +15,10 @@ Este é um projeto independente. Não é afiliado à Seiko Epson Corporation nem
   <img src="docs/images/help.png" width="200" alt="Guia para conectar a impressora">
 </p>
 
+## Download
+
+Baixe o APK da [versão mais recente](https://github.com/rya112/epson-l3150-plus/releases/latest) e abra no celular. É preciso ter Android 9 ou superior, e o Android pede permissão para instalar apps de fora da loja. O `SHA256SUMS.txt` permite conferir o arquivo.
+
 ## Recursos
 
 - Frente e verso em lotes, com instruções para virar o papel

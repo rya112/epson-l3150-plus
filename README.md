@@ -15,6 +15,10 @@ This is an independent project. It is not affiliated with or endorsed by Seiko E
   <img src="docs/images/help.png" width="200" alt="Guide to connect the printer">
 </p>
 
+## Download
+
+Get the APK from the [latest release](https://github.com/rya112/epson-l3150-plus/releases/latest) and open it on the phone. Android 9 or later is required, and Android asks for permission to install apps from outside the store. `SHA256SUMS.txt` lets you check the file.
+
 ## Features
 
 - Two-sided printing in batches, with instructions for turning the paper
