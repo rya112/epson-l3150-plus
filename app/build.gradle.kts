@@ -49,7 +49,6 @@ android {
     testOptions {
         // The engine tests run without a device; android.util.Log does nothing there.
         unitTests.isReturnDefaultValues = true
-        unitTests.isIncludeAndroidResources = true
     }
 
     lint {
@@ -73,8 +72,4 @@ dependencies {
     implementation(libs.core.ktx)
     implementation(libs.coroutines.android)
     testImplementation(libs.kotlin.test.junit)
-    testImplementation("org.robolectric:robolectric:4.16")
-    testImplementation(platform(libs.compose.bom))
-    testImplementation("androidx.compose.ui:ui-test-junit4")
-    debugImplementation("androidx.compose.ui:ui-test-manifest")
 }
