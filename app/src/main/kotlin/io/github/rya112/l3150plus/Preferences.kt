@@ -1,12 +1,14 @@
 package io.github.rya112.l3150plus
 
 import android.content.Context
+import android.content.SharedPreferences
 import io.github.rya112.l3150plus.core.FlipProfile
+import io.github.rya112.l3150plus.core.PrintSettings
 import io.github.rya112.l3150plus.printer.PrinterTarget
 
 /** Small on-device settings store. */
-class Preferences(context: Context) {
-    private val store = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
+class Preferences(private val store: SharedPreferences) {
+    constructor(context: Context) : this(context.getSharedPreferences("settings", Context.MODE_PRIVATE))
 
     var printer: PrinterTarget?
         get() = when (store.getString("target", null)) {
@@ -40,6 +42,34 @@ class Preferences(context: Context) {
     var batchSize: Int
         get() = store.getInt("batchSize", 20).coerceIn(1, MAX_BATCH)
         set(value) = store.edit().putInt("batchSize", value.coerceIn(1, MAX_BATCH)).apply()
+
+    /** The paper type is left out: photo paper is rarely still loaded the next time. */
+    var settings: PrintSettings
+        get() {
+            val default = PrintSettings()
+            return PrintSettings(
+                paper = saved("paper", default.paper),
+                quality = saved("quality", default.quality),
+                grayscale = store.getBoolean("grayscale", default.grayscale),
+                slow = store.getBoolean("slow", default.slow),
+            )
+        }
+        set(value) = store.edit()
+            .putString("paper", value.paper.name)
+            .putString("quality", value.quality.name)
+            .putBoolean("grayscale", value.grayscale)
+            .putBoolean("slow", value.slow)
+            .apply()
+
+    var fillPhotos: Boolean
+        get() = store.getBoolean("fillPhotos", false)
+        set(value) = store.edit().putBoolean("fillPhotos", value).apply()
+
+    /** Falls back to [default] when another version saved a name that does not exist here. */
+    private inline fun <reified T : Enum<T>> saved(key: String, default: T): T {
+        val name = store.getString(key, null)
+        return enumValues<T>().firstOrNull { it.name == name } ?: default
+    }
 
     companion object {
         /** Two-sided feeder limit given in the L3150 manual. */

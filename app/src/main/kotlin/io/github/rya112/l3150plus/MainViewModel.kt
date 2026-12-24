@@ -84,7 +84,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val currentJob: JobRequest? get() = engine.job
 
     private val mutableState = MutableStateFlow(
-        UiState(printer = preferences.printer, flip = preferences.flip, batchSize = preferences.batchSize),
+        UiState(
+            printer = preferences.printer, flip = preferences.flip, batchSize = preferences.batchSize,
+            settings = preferences.settings, layout = LayoutOptions(fill = preferences.fillPhotos),
+        ),
     )
     val state: StateFlow<UiState> = mutableState.asStateFlow()
 
@@ -147,12 +150,19 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun setRange(text: String) = change { it.copy(range = text) }
-    fun setLayout(layout: LayoutOptions) = change {
-        // The manual rules out two-sided printing on anything but plain paper.
-        val media = if (layout.mode == LayoutMode.SINGLE_SIDED) it.settings.media else Media.PLAIN
-        it.copy(layout = layout, settings = it.settings.copy(media = media))
+    fun setLayout(layout: LayoutOptions) {
+        preferences.fillPhotos = layout.fill
+        change {
+            // The manual rules out two-sided printing on anything but plain paper.
+            val media = if (layout.mode == LayoutMode.SINGLE_SIDED) it.settings.media else Media.PLAIN
+            it.copy(layout = layout, settings = it.settings.copy(media = media))
+        }
     }
-    fun setSettings(settings: PrintSettings) = change { it.copy(settings = settings) }
+
+    fun setSettings(settings: PrintSettings) {
+        preferences.settings = settings
+        change { it.copy(settings = settings) }
+    }
 
     fun setBatchSize(size: Int) {
         preferences.batchSize = size
