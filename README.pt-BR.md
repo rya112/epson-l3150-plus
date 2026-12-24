@@ -25,6 +25,7 @@ Baixe o APK da [versão mais recente](https://github.com/rya112/epson-l3150-plus
 - Livretos, em um caderno ou em vários
 - 1, 2 ou 4 páginas por lado, intervalo de páginas, cópias e tons de cinza
 - Orientação automática, retrato ou paisagem
+- Fotos inteiras ou preenchendo a folha
 - Impressão padrão, alta e lenta (em um só sentido), vários tipos e tamanhos de papel
 - Prévia de cada lado antes de imprimir
 - Por Wi-Fi, avisa quando a impressora está sem papel e quando ela terminou

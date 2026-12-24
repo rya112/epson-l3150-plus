@@ -184,7 +184,9 @@ private fun Controls(state: UiState, model: MainViewModel, modifier: Modifier, o
     Surface(shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
         Column(modifier.navigationBarsPadding().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Tile(R.string.layout, modeName(state.layout.mode), Modifier.weight(1f)) { open(OptionPanel.LAYOUT) }
+                val mode = modeName(state.layout.mode)
+                val filled = state.isPhotos && state.layout.fill
+                Tile(R.string.layout, if (filled) stringResource(R.string.mode_filled, mode) else mode, Modifier.weight(1f)) { open(OptionPanel.LAYOUT) }
                 Tile(R.string.pages_per_side, if (booklet) "2" else "${state.layout.pagesPerSide}", Modifier.weight(1f), !booklet) {
                     open(OptionPanel.PER_SIDE)
                 }

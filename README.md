@@ -25,6 +25,7 @@ Get the APK from the [latest release](https://github.com/rya112/epson-l3150-plus
 - Booklets, in one fold or several
 - 1, 2 or 4 pages per side, page ranges, copies and shades of gray
 - Automatic, portrait or landscape orientation
+- Photos shown whole or filling the page
 - Standard, high and slow (one-direction) printing, several paper types and sizes
 - Preview of every side before printing
 - Over Wi-Fi, tells when the printer is out of paper and when it has stopped

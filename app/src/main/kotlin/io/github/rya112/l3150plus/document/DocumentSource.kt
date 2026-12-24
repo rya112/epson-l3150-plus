@@ -29,6 +29,9 @@ data class PageSize(val width: Double, val height: Double) {
 interface DocumentSource : Closeable {
     val name: String
     val pageCount: Int
+
+    /** Photos may have their edges cut. In other documents that could hide text. */
+    val isPhotos: Boolean get() = false
     fun size(page: Int): PageSize
 
     /** Paints [page] on [target], mapping page units through [matrix] and staying inside [clip]. */
@@ -100,6 +103,7 @@ class ImagesDocument(override val name: String, private val files: List<File>) :
     private val paint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
 
     override val pageCount: Int = files.size
+    override val isPhotos: Boolean get() = true
     override fun size(page: Int): PageSize = sizes[page]
 
     @Synchronized

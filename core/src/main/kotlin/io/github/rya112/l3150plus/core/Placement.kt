@@ -1,5 +1,6 @@
 package io.github.rya112.l3150plus.core
 
+import kotlin.math.max
 import kotlin.math.min
 
 /** x' = a*x + c*y + e, y' = b*x + d*y + f */
@@ -21,7 +22,7 @@ data class PixelRect(val left: Double, val top: Double, val right: Double, val b
 class Placement(private val areaWidth: Int, private val areaHeight: Int, private val flip: FlipProfile) {
     constructor(paper: Paper, flip: FlipProfile) : this(paper.printableWidthPx, paper.printableHeightPx, flip)
 
-    /** Maps a page of [pageWidth] x [pageHeight] units into slot [slot], scaled to fit and centred. */
+    /** Maps a page of [pageWidth] x [pageHeight] units into slot [slot], centred and scaled to fit or to fill it. */
     fun transform(side: Side, slot: Int, pageWidth: Double, pageHeight: Double): Affine {
         val cell = cell(side, slot)
         val w = cell.right - cell.left
@@ -30,7 +31,7 @@ class Placement(private val areaWidth: Int, private val areaHeight: Int, private
         val turn = side.turnPages && (pageWidth > pageHeight) != (w > h) && pageWidth != pageHeight
         val pw = if (turn) pageHeight else pageWidth
         val ph = if (turn) pageWidth else pageHeight
-        val scale = min(w / pw, h / ph)
+        val scale = if (side.fill) max(w / pw, h / ph) else min(w / pw, h / ph)
         val x = cell.left + (w - pw * scale) / 2
         val y = cell.top + (h - ph * scale) / 2
         val local = if (turn) {

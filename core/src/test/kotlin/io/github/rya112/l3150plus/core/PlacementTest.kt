@@ -71,4 +71,32 @@ class PlacementTest {
             }
         }
     }
+
+    @Test
+    fun filledPagesCoverTheirSlotWithoutStretching() {
+        val shapes = listOf(1600.0 to 1200.0, 1200.0 to 1600.0, 1000.0 to 1000.0, 4000.0 to 500.0)
+        for (count in listOf(1, 2, 4)) for (landscape in listOf(false, true)) for (back in listOf(false, true)) {
+            for (turn in listOf(false, true)) for ((pw, ph) in shapes) {
+                val side = Side(List(count) { it }, landscape, back, turn, fill = true)
+                val placement = Placement(w, h, FlipProfile(rotateBack = back))
+                for (slot in 0 until count) {
+                    val what = "$side $pw x $ph"
+                    val t = placement.transform(side, slot, pw, ph)
+                    val clip = placement.clip(side, slot)
+                    val (x1, y1) = t.map(0.0, 0.0)
+                    val (x2, y2) = t.map(pw, ph)
+                    val left = clip.left - minOf(x1, x2)
+                    val right = maxOf(x1, x2) - clip.right
+                    val top = clip.top - minOf(y1, y2)
+                    val bottom = maxOf(y1, y2) - clip.bottom
+                    // Nothing is left white, both edges lose the same and one direction loses nothing.
+                    assertTrue(minOf(left, right, top, bottom) > -0.01, what)
+                    assertEquals(left, right, 0.01, what)
+                    assertEquals(top, bottom, 0.01, what)
+                    assertEquals(0.0, minOf(left, top), 0.01, what)
+                    assertEquals(t.a * t.a + t.b * t.b, t.c * t.c + t.d * t.d, 1e-9, what)
+                }
+            }
+        }
+    }
 }

@@ -22,6 +22,12 @@
     <string name="mode_double">Two sides</string>
     <string name="mode_booklet">Booklet</string>
     <string name="booklet_hint">Pages are reordered so that you can fold the stack in the middle.</string>
+    <string name="photo_size">Photos</string>
+    <string name="photo_fit">Whole photo</string>
+    <string name="photo_fill">Fill the page</string>
+    <string name="photo_fit_hint">White bands may be left on two sides.</string>
+    <string name="photo_fill_hint">The edges that do not fit are cut. The preview shows the result.</string>
+    <string name="mode_filled">%1$s, filled</string>
     <string name="fold_label">Sheets in each fold</string>
     <string name="fold_all">All together</string>
     <string name="pages_per_side">Per side</string>
