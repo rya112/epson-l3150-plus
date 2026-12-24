@@ -3,22 +3,35 @@ package io.github.rya112.l3150plus.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import io.github.rya112.l3150plus.MainViewModel
 import io.github.rya112.l3150plus.Preferences
@@ -138,8 +151,21 @@ private fun ColumnScope.QualityPanel(state: UiState, model: MainViewModel) {
 
 @Composable
 private fun ColumnScope.PagesPanel(state: UiState, model: MainViewModel) {
+    // Kept here with its cursor, so that the buttons can write in the middle of the text.
+    var field by rememberSaveable(state.documentId, stateSaver = TextFieldValue.Saver) {
+        mutableStateOf(TextFieldValue(state.range, TextRange(state.range.length)))
+    }
+    fun change(value: TextFieldValue) {
+        field = value
+        if (value.text != state.range) model.setRange(value.text)
+    }
+    fun insert(mark: String) {
+        val start = field.selection.min
+        change(TextFieldValue(field.text.replaceRange(start, field.selection.max, mark), TextRange(start + mark.length)))
+    }
     OutlinedTextField(
-        state.range, model::setRange, Modifier.fillMaxWidth(), singleLine = true, isError = !state.rangeValid,
+        field, ::change, Modifier.fillMaxWidth(), singleLine = true, isError = !state.rangeValid,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
         label = { Text(stringResource(R.string.range_label)) },
         placeholder = { Text(stringResource(R.string.range_placeholder)) },
         supportingText = {
@@ -149,8 +175,19 @@ private fun ColumnScope.PagesPanel(state: UiState, model: MainViewModel) {
             )
         },
     )
+    // Not every numeric keyboard has these two.
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        MarkButton("-", stringResource(R.string.range_dash)) { insert("-") }
+        MarkButton(",", stringResource(R.string.range_comma)) { insert(", ") }
+    }
     Stepper(stringResource(R.string.copies), state.layout.copies, 1..99) { model.setLayout(state.layout.copy(copies = it)) }
 }
+
+@Composable
+private fun RowScope.MarkButton(mark: String, description: String, onClick: () -> Unit) =
+    OutlinedButton(onClick, Modifier.weight(1f).semantics { contentDescription = description }) {
+        Text(mark, style = MaterialTheme.typography.titleLarge)
+    }
 
 @Composable
 fun modeName(mode: LayoutMode): String = stringResource(

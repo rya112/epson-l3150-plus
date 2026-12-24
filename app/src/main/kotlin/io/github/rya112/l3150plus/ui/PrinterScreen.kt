@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -37,6 +38,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import io.github.rya112.l3150plus.MainViewModel
 import io.github.rya112.l3150plus.R
@@ -138,7 +140,9 @@ private fun AddressSection(model: MainViewModel) {
     var invalid by rememberSaveable { mutableStateOf(false) }
     Section(stringResource(R.string.manual_address)) {
         OutlinedTextField(
-            address, { address = it; invalid = false }, Modifier.fillMaxWidth(), singleLine = true, isError = invalid,
+            // Some numeric keyboards only have a comma.
+            address, { address = it.replace(',', '.'); invalid = false }, Modifier.fillMaxWidth(), singleLine = true, isError = invalid,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
             label = { Text(stringResource(R.string.ip_address)) },
             placeholder = { Text("192.168.0.50") },
             supportingText = { Text(stringResource(if (invalid) R.string.ip_invalid else R.string.ip_hint)) },

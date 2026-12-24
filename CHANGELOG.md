@@ -2,6 +2,10 @@
 
 [Português](CHANGELOG.pt-BR.md)
 
+## 0.4.1
+
+- Numeric keyboard to choose pages and to type the printer's address, with buttons for the hyphen and the comma
+
 ## 0.4.0
 
 - Over Wi-Fi, the app tells when the printer is out of paper, also in the notification
