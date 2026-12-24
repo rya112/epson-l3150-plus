@@ -31,6 +31,8 @@
     <string name="pages">Páginas</string>
     <string name="range_label">Quais páginas</string>
     <string name="range_placeholder">Todas, ou 1-3, 7, 10-</string>
+    <string name="range_dash">Hífen, para um intervalo de páginas</string>
+    <string name="range_comma">Vírgula, para acrescentar outra página</string>
     <string name="range_invalid">Use números de 1 a %1$d, como 1-3, 7</string>
     <string name="copies">Cópias</string>
     <string name="paper_letter">Carta</string>

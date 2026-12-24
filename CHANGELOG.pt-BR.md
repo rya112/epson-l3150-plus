@@ -2,6 +2,10 @@
 
 [English](CHANGELOG.md)
 
+## 0.4.1
+
+- Teclado numérico para escolher as páginas e digitar o endereço da impressora, com botões para o hífen e a vírgula
+
 ## 0.4.0
 
 - Por Wi-Fi, o app avisa quando a impressora está sem papel, também na notificação

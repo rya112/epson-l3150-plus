@@ -93,6 +93,7 @@ class SheetPlannerTest {
     fun pageRanges() {
         assertEquals(listOf(0, 1, 2, 6, 8, 9), PageRange.parse("1-3, 7, 9-", 10))
         assertEquals(listOf(0, 1), PageRange.parse("-2", 10))
+        assertEquals(listOf(0, 1, 2, 6), PageRange.parse("1-3.7", 10))
         assertEquals(10, PageRange.parse(" ", 10)?.size)
         for (bad in listOf("0", "11", "5-2", "a", "-", "1,,2", "99999999999")) assertNull(PageRange.parse(bad, 10), bad)
     }
