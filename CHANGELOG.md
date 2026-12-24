@@ -2,6 +2,10 @@
 
 [Português](CHANGELOG.pt-BR.md)
 
+## 0.5.0
+
+- Photos can fill the page, with the edges that do not fit cut off. The preview shows the result
+
 ## 0.4.1
 
 - Numeric keyboard to choose pages and to type the printer's address, with buttons for the hyphen and the comma

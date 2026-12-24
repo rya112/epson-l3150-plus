@@ -2,6 +2,10 @@
 
 [English](CHANGELOG.md)
 
+## 0.5.0
+
+- As fotos podem preencher a folha, com o corte das bordas que não cabem. A prévia mostra o resultado
+
 ## 0.4.1
 
 - Teclado numérico para escolher as páginas e digitar o endereço da impressora, com botões para o hífen e a vírgula

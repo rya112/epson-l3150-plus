@@ -15,6 +15,8 @@ data class Side(
     val isBack: Boolean,
     /** Pages lying across their slot may be turned. False keeps them upright, only scaled. */
     val turnPages: Boolean = true,
+    /** Pages cover their whole slot, and what is left over is cut. False shows them entirely. */
+    val fill: Boolean = false,
 ) {
     val isBlank: Boolean get() = slots.all { it == null }
 }
@@ -30,6 +32,8 @@ data class LayoutOptions(
     val orientation: Orientation = Orientation.AUTO,
     /** Sheets folded together in a booklet; 0 puts the whole document in one fold. */
     val sheetsPerFold: Int = 0,
+    /** Covers the paper by cutting the edges of the pages. Meant for photos. */
+    val fill: Boolean = false,
 ) {
     init {
         require(pagesPerSide == 1 || pagesPerSide == 2 || pagesPerSide == 4)
@@ -62,7 +66,7 @@ object SheetPlanner {
     fun sheets(pages: List<Int>, options: LayoutOptions, isLandscape: (Int) -> Boolean): List<Sheet> {
         if (pages.isEmpty()) return emptyList()
         val oneCopy = when (options.mode) {
-            LayoutMode.BOOKLET -> booklet(pages, options.sheetsPerFold)
+            LayoutMode.BOOKLET -> booklet(pages, options.sheetsPerFold, options.fill)
             else -> flat(pages, options, isLandscape)
         }
         return List(options.copies) { oneCopy }.flatten()
@@ -99,21 +103,21 @@ object SheetPlanner {
                 Orientation.PORTRAIT -> false
                 Orientation.LANDSCAPE -> true
             }
-            return Side(slots, landscape, isBack = back, turnPages = options.orientation == Orientation.AUTO)
+            return Side(slots, landscape, isBack = back, turnPages = options.orientation == Orientation.AUTO, fill = options.fill)
         }
         if (!duplex) return groups.map { Sheet(side(it, false), null) }
         return groups.chunked(2) { pair -> Sheet(side(pair[0], false), pair.getOrNull(1)?.let { side(it, true) }) }
     }
 
-    private fun booklet(pages: List<Int>, sheetsPerFold: Int): List<Sheet> {
+    private fun booklet(pages: List<Int>, sheetsPerFold: Int, fill: Boolean): List<Sheet> {
         val perFold = if (sheetsPerFold == 0) pages.size + 3 else sheetsPerFold * 4
         return pages.chunked(perFold).flatMap { fold ->
             val total = (fold.size + 3) / 4 * 4
             fun page(i: Int) = fold.getOrNull(i)
             (0 until total / 4).map { s ->
                 Sheet(
-                    front = Side(listOf(page(total - 1 - 2 * s), page(2 * s)), landscape = true, isBack = false),
-                    back = Side(listOf(page(2 * s + 1), page(total - 2 - 2 * s)), landscape = true, isBack = true),
+                    front = Side(listOf(page(total - 1 - 2 * s), page(2 * s)), landscape = true, isBack = false, fill = fill),
+                    back = Side(listOf(page(2 * s + 1), page(total - 2 - 2 * s)), landscape = true, isBack = true, fill = fill),
                 )
             }
         }

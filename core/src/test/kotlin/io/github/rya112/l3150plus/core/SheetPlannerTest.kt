@@ -97,4 +97,13 @@ class SheetPlannerTest {
         assertEquals(10, PageRange.parse(" ", 10)?.size)
         for (bad in listOf("0", "11", "5-2", "a", "-", "1,,2", "99999999999")) assertNull(PageRange.parse(bad, 10), bad)
     }
+
+    @Test
+    fun fillingReachesEverySideAndIsOffByDefault() {
+        for (mode in LayoutMode.entries) for (fill in listOf(false, true)) {
+            val sides = plan(5, LayoutOptions(mode, fill = fill)).flatMap { listOfNotNull(it.front, it.back) }
+            assertEquals(List(sides.size) { fill }, sides.map { it.fill })
+        }
+        assertEquals(false, LayoutOptions().fill)
+    }
 }

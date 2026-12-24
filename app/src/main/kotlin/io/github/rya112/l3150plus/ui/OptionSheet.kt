@@ -88,6 +88,13 @@ private fun ColumnScope.LayoutOptionsPanel(state: UiState, model: MainViewModel)
             layout.sheetsPerFold,
         ) { model.setLayout(layout.copy(sheetsPerFold = it)) }
     }
+    if (state.isPhotos) {
+        Text(stringResource(R.string.photo_size), style = MaterialTheme.typography.labelLarge)
+        Choices(
+            listOf(false to stringResource(R.string.photo_fit), true to stringResource(R.string.photo_fill)), layout.fill,
+        ) { model.setLayout(layout.copy(fill = it)) }
+        Hint(stringResource(if (layout.fill) R.string.photo_fill_hint else R.string.photo_fit_hint))
+    }
     if (layout.mode == LayoutMode.SINGLE_SIDED) return
     val turns = state.passes.count { it.isBackPass }
     if (turns > 0) {

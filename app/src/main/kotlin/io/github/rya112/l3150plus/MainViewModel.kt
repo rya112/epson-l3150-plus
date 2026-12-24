@@ -52,6 +52,7 @@ data class UiState(
     val documentId: Int = 0,
     val documentName: String? = null,
     val pageCount: Int = 0,
+    val isPhotos: Boolean = false,
     val loading: Boolean = false,
     val loadFailed: Boolean = false,
     val range: String = "",
@@ -129,6 +130,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             mutableState.update {
                 it.copy(
                     loading = false, documentId = it.documentId + 1, documentName = opened.name, pageCount = opened.pageCount,
+                    isPhotos = opened.isPhotos,
                     range = "", rangeValid = true, sheets = emptyList(), passes = emptyList(),
                 )
             }
@@ -178,8 +180,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 return@launch
             }
             val batch = if (current.settings.paper == Paper.LEGAL) 1 else current.batchSize
+            // The choice is kept for the next photos, but it never applies to a PDF.
+            val layout = current.layout.copy(fill = current.layout.fill && source.isPhotos)
             val (sheets, passes) = withContext(Dispatchers.IO) {
-                val sheets = runCatching { SheetPlanner.sheets(pages, current.layout) { source.size(it).isLandscape } }
+                val sheets = runCatching { SheetPlanner.sheets(pages, layout) { source.size(it).isLandscape } }
                     .onFailure { Log.w("L3150Plus", "Could not plan the sheets", it) }
                     .getOrDefault(emptyList())
                 sheets to SheetPlanner.passes(sheets, batch, current.flip)

@@ -22,6 +22,12 @@
     <string name="mode_double">Frente e verso</string>
     <string name="mode_booklet">Livreto</string>
     <string name="booklet_hint">As páginas são reordenadas para você dobrar o maço ao meio.</string>
+    <string name="photo_size">Fotos</string>
+    <string name="photo_fit">Foto inteira</string>
+    <string name="photo_fill">Preencher a folha</string>
+    <string name="photo_fit_hint">Podem sobrar faixas brancas em dois lados.</string>
+    <string name="photo_fill_hint">As bordas que não cabem são cortadas. A prévia mostra o resultado.</string>
+    <string name="mode_filled">%1$s, cheia</string>
     <string name="fold_label">Folhas por caderno</string>
     <string name="fold_all">Todas juntas</string>
     <string name="pages_per_side">Por lado</string>
