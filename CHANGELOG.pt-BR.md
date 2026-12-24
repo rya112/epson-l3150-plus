@@ -2,6 +2,11 @@
 
 [English](CHANGELOG.md)
 
+## 0.5.1
+
+- O app lembra o tamanho do papel, a qualidade, os tons de cinza, a impressão lenta e o ajuste das fotos
+- A prévia mostra a borda real de cerca de 3 mm em todos os lados
+
 ## 0.5.0
 
 - As fotos podem preencher a folha, com o corte das bordas que não cabem. A prévia mostra o resultado

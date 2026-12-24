@@ -2,6 +2,11 @@
 
 [Português](CHANGELOG.pt-BR.md)
 
+## 0.5.1
+
+- Paper size, quality, shades of gray, slow printing and the way photos fit are remembered
+- The preview shows the real border of about 3 mm on all sides
+
 ## 0.5.0
 
 - Photos can fill the page, with the edges that do not fit cut off. The preview shows the result

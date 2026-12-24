@@ -170,7 +170,14 @@ private fun SidePreview(documentId: Int, side: Side?, paper: Paper, model: MainV
             val upright = remember(image) {
                 if (side == null || !side.landscape) image else image.turned(if (side.isBack) 90f else -90f)
             }
-            Image(upright.asImageBitmap(), contentDescription = null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+            // The picture is the printable area, so the border left by the printer goes around it.
+            val across = paper.printableWidthPx.toFloat() / paper.widthPx
+            val along = paper.printableHeightPx.toFloat() / paper.heightPx
+            Image(
+                upright.asImageBitmap(), contentDescription = null,
+                Modifier.fillMaxWidth(if (landscape) along else across).fillMaxHeight(if (landscape) across else along),
+                contentScale = ContentScale.FillBounds,
+            )
         }
     }
 }
