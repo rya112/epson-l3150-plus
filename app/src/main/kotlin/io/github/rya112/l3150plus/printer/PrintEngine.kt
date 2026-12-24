@@ -7,6 +7,7 @@ import io.github.rya112.l3150plus.core.Pass
 import io.github.rya112.l3150plus.core.PrintCancelledException
 import io.github.rya112.l3150plus.core.PrintJob
 import io.github.rya112.l3150plus.core.PrintSettings
+import io.github.rya112.l3150plus.core.PrinterStatus
 import io.github.rya112.l3150plus.core.RenderException
 import io.github.rya112.l3150plus.core.SideRenderer
 import io.github.rya112.l3150plus.document.DocumentSource
@@ -14,9 +15,11 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.io.Closeable
 
@@ -30,23 +33,45 @@ class JobRequest(
 
 enum class Problem { REPORTED, CANCELLED, UNREACHABLE, INTERRUPTED, NOT_LOCAL, USB_MISSING, USB_DENIED, DOCUMENT }
 
+/** Where the sheets of a pass are, as far as the printer tells. */
+enum class Output {
+    /** The printer does not say, as over USB. */
+    UNKNOWN,
+    COMING_OUT,
+    OUT_OF_PAPER,
+
+    /** The printer took all the data and stopped. */
+    DONE,
+}
+
 sealed interface PrintState {
     data object Idle : PrintState
 
     /** [sent] counts from the start of the pass, including sheets printed before a retry. */
-    data class Printing(val pass: Pass, val sent: Int, val connecting: Boolean) : PrintState
+    data class Printing(
+        val pass: Pass,
+        val sent: Int,
+        val connecting: Boolean,
+        val output: Output = Output.UNKNOWN,
+    ) : PrintState
 
     /**
      * The data of [printed] was handed over, but its sheets may still be coming out: the printer
-     * keeps pages in memory. Only the user can tell when it is safe to touch the paper.
+     * keeps pages in memory. [output] helps, but the user says when it is safe to touch the paper.
      */
-    data class WaitingForPaper(val printed: Pass, val next: Pass) : PrintState
+    data class WaitingForPaper(val printed: Pass, val next: Pass, val output: Output = Output.UNKNOWN) : PrintState
     data class Stopped(val pass: Pass, val sent: Int, val problem: Problem) : PrintState
-    data class Finished(val printed: Pass) : PrintState
+    data class Finished(val printed: Pass, val output: Output = Output.UNKNOWN) : PrintState
 }
 
 /** Opens a connection. Blocks; the first callback is polled, the second reports a new address. */
 typealias Connector = (PrinterTarget, () -> Boolean, (PrinterTarget.Wifi) -> Unit) -> PrinterSession
+
+/** Reads the printer's status. */
+interface StatusSource : Closeable {
+    /** Blocks for a moment. Null when there was no answer. */
+    fun read(): PrinterStatus?
+}
 
 /** What the engine needs from the system while a job is open. */
 interface JobHost {
@@ -67,6 +92,9 @@ class PrintEngine(
     private val connect: Connector,
     private val rendererFor: (JobRequest) -> SideRenderer,
     private val host: JobHost,
+    /** Null for printers whose status cannot be read. */
+    private val openStatus: (PrinterTarget) -> StatusSource? = { null },
+    private val statusIntervalMs: Long = 2_000,
     dispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + dispatcher)
@@ -84,6 +112,10 @@ class PrintEngine(
 
     @Volatile private var cancelled = false
     @Volatile private var session: PrinterSession? = null
+
+    /** Identifies the only watcher allowed to change [output]; the others give up. */
+    @Volatile private var watcher: Any? = null
+    @Volatile private var output = Output.UNKNOWN
 
     fun start(request: JobRequest) {
         if (state.value !is PrintState.Idle || request.passes.isEmpty()) return
@@ -113,6 +145,7 @@ class PrintEngine(
             is PrintState.Finished -> current.printed
             else -> return
         }
+        stopWatching()
         mutableState.value = PrintState.Stopped(printed, printed.sides.size, Problem.REPORTED)
     }
 
@@ -131,6 +164,7 @@ class PrintEngine(
     /** Forgets a job that is not printing at the moment. */
     fun dismiss() {
         if (state.value is PrintState.Printing) return
+        stopWatching()
         mutableState.value = PrintState.Idle
         job = null
     }
@@ -140,6 +174,7 @@ class PrintEngine(
         val pass = request.passes[index]
         passIndex = index
         cancelled = false
+        stopWatching()
         mutableState.value = PrintState.Printing(pass, skip, connecting = true)
         scope.launch { print(request, pass, skip) }
     }
@@ -158,6 +193,7 @@ class PrintEngine(
                 connected = true
                 if (cancelled) throw PrintCancelledException()
                 mutableState.value = PrintState.Printing(pass, sent, connecting = false)
+                watch(target ?: request.target)
                 PrintJob.send(
                     out = it.output,
                     settings = request.settings,
@@ -166,7 +202,7 @@ class PrintEngine(
                     isCancelled = { cancelled },
                     onSideSent = { count ->
                         sent = skip + count
-                        mutableState.value = PrintState.Printing(pass, sent, connecting = false)
+                        mutableState.value = PrintState.Printing(pass, sent, connecting = false, output)
                     },
                 )
                 it.finish()
@@ -176,9 +212,11 @@ class PrintEngine(
             finishPass()
         } catch (e: Exception) {
             Log.w("L3150Plus", "Pass stopped", e)
+            stopWatching()
             mutableState.value = PrintState.Stopped(pass, sent, problem(e, connected))
         } catch (e: OutOfMemoryError) {
             Log.w("L3150Plus", "Out of memory", e)
+            stopWatching()
             mutableState.value = PrintState.Stopped(pass, sent, Problem.DOCUMENT)
         } finally {
             session = null
@@ -189,7 +227,69 @@ class PrintEngine(
     private fun finishPass() {
         val passes = job?.passes ?: return
         val next = passes.getOrNull(passIndex + 1)
-        mutableState.value = if (next == null) PrintState.Finished(passes[passIndex]) else PrintState.WaitingForPaper(passes[passIndex], next)
+        mutableState.value = if (next == null) PrintState.Finished(passes[passIndex], output) else PrintState.WaitingForPaper(passes[passIndex], next, output)
+    }
+
+    /**
+     * Follows the printer until the sheets of this pass are out. It only informs: a printer that
+     * does not answer changes nothing in the job.
+     */
+    private fun watch(printer: PrinterTarget) {
+        val me = Any()
+        watcher = me
+        scope.launch {
+            try {
+                openStatus(printer)?.use { source -> host.keepAwake().use { follow(source, me) } }
+            } catch (e: Exception) {
+                Log.w("L3150Plus", "The status cannot be read", e)
+                show(me, Output.UNKNOWN)
+            }
+        }
+    }
+
+    private suspend fun follow(source: StatusSource, me: Any) {
+        val end = System.nanoTime() + WATCH_LIMIT_NS
+        var silent = 0
+        var idle = 0
+        while (watcher === me && System.nanoTime() < end) {
+            // Taken before asking: an answer from before the end of the data proves nothing.
+            val sending = state.value is PrintState.Printing
+            val status = source.read()
+            silent = if (status == null) silent + 1 else 0
+            if (status != null) idle = if (status == PrinterStatus.IDLE && !sending) idle + 1 else 0
+            when {
+                silent >= MAX_SILENT -> {
+                    show(me, Output.UNKNOWN)
+                    if (!sending) return
+                }
+                status == PrinterStatus.OUT_OF_PAPER -> show(me, Output.OUT_OF_PAPER)
+                // Twice, because the printer may take a moment to start.
+                idle >= 2 -> return show(me, Output.DONE)
+                status != null -> show(me, Output.COMING_OUT)
+            }
+            delay(statusIntervalMs)
+        }
+        show(me, Output.UNKNOWN)
+    }
+
+    @Synchronized
+    private fun show(me: Any, value: Output) {
+        if (watcher !== me) return
+        output = value
+        mutableState.update {
+            when (it) {
+                is PrintState.Printing -> it.copy(output = value)
+                is PrintState.WaitingForPaper -> it.copy(output = value)
+                is PrintState.Finished -> it.copy(output = value)
+                else -> it
+            }
+        }
+    }
+
+    @Synchronized
+    private fun stopWatching() {
+        watcher = null
+        output = Output.UNKNOWN
     }
 
     private fun problem(e: Exception, connected: Boolean): Problem = when {
@@ -200,5 +300,11 @@ class PrintEngine(
         e is RenderException -> Problem.DOCUMENT
         connected -> Problem.INTERRUPTED
         else -> Problem.UNREACHABLE
+    }
+
+    private companion object {
+        /** About a minute without an answer. */
+        const val MAX_SILENT = 17
+        const val WATCH_LIMIT_NS = 30 * 60 * 1_000_000_000L
     }
 }

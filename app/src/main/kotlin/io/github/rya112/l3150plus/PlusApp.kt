@@ -17,6 +17,7 @@ class PlusApp : Application() {
             connect = { target, isCancelled, onAddressChanged -> PrinterLinks.open(this, target, isCancelled, onAddressChanged) },
             rendererFor = { SidePainter(it.document, it.settings.paper, it.flip) },
             host = AndroidJobHost(this),
+            openStatus = { PrinterLinks.status(this, it) },
         )
     }
 }

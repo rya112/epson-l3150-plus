@@ -98,6 +98,13 @@
     <string name="resume">Try again</string>
     <string name="finished_title">All sent</string>
     <string name="finished_hint">The last sheets may still be coming out.</string>
+    <string name="still_printing">The printer is still printing.</string>
+    <string name="output_done_title">Printing finished</string>
+    <string name="output_done_text">The printer has stopped. Check that all the sheets came out.</string>
+    <string name="no_paper_title">Out of paper</string>
+    <string name="no_paper_text">Load paper and press the start button on the printer. Printing goes on from where it stopped.</string>
+    <string name="no_paper_text_backs">Load the turned sheets and press the start button on the printer. Printing goes on from where it stopped.</string>
+    <string name="no_paper_notification">Out of paper. Load it and press the start button on the printer.</string>
     <string name="done">Done</string>
     <plurals name="print_sheets">
         <item quantity="one">Print %1$d sheet</item>

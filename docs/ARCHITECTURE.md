@@ -17,7 +17,7 @@
 
 - **The engine outlives the screens.** It belongs to `PlusApp`, and `PrintService` keeps the process alive during a job.
 - **Data is never resent automatically.** The printer buffers pages, so the app cannot know what came out. After a failure, the user says how many sheets are good.
-- **The user confirms that the paper is out.** The end of the data is not the end of the printing.
+- **The user confirms that the paper is out.** The end of the data is not the end of the printing. Over Wi-Fi the engine also reads the printer's status, but only to inform: a missing answer changes nothing.
 - **Pages are painted in strips**, so a full page (about 48 MB) never sits in memory.
 - **`PrintEngine` receives its connection, renderer and system services**, which lets the tests run without a device or a printer.
 - **Wi-Fi is requested explicitly**, because Android may prefer mobile data when the Wi-Fi has no internet.

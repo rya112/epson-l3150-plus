@@ -9,6 +9,7 @@ import io.github.rya112.l3150plus.core.LayoutOptions
 import io.github.rya112.l3150plus.core.NotLocalAddressException
 import io.github.rya112.l3150plus.core.Paper
 import io.github.rya112.l3150plus.core.PrintSettings
+import io.github.rya112.l3150plus.core.PrinterStatus
 import io.github.rya112.l3150plus.core.SheetPlanner
 import io.github.rya112.l3150plus.core.SideRenderer
 import io.github.rya112.l3150plus.document.DocumentSource
@@ -37,7 +38,35 @@ class PrintEngineTest {
         override fun onJobActive() { activations.incrementAndGet() }
         override fun keepAwake(): Closeable { awake.incrementAndGet(); return Closeable { awake.decrementAndGet() } }
     }
-    private val engine = PrintEngine({ t, c, a -> connect(t, c, a) }, { render }, host)
+    private var openStatus: (PrinterTarget) -> StatusSource? = { null }
+    private val engine = PrintEngine({ t, c, a -> connect(t, c, a) }, { render }, host, { openStatus(it) }, statusIntervalMs = 5)
+
+    /** What the printer says from now on. */
+    @Volatile private var status: PrinterStatus? = PrinterStatus.BUSY
+    private val statusClosed = AtomicInteger()
+    private fun answerStatus() {
+        openStatus = {
+            object : StatusSource {
+                override fun read() = status
+                override fun close() { statusClosed.incrementAndGet() }
+            }
+        }
+    }
+
+    private fun awaitTrue(what: String, condition: () -> Boolean) {
+        val end = System.nanoTime() + TimeUnit.SECONDS.toNanos(10)
+        while (!condition() && System.nanoTime() < end) Thread.sleep(5)
+        assertTrue(condition(), what)
+    }
+
+    private fun awaitOutput(output: Output) = awaitTrue("$output, but the state is ${engine.state.value}") {
+        when (val s = engine.state.value) {
+            is PrintState.Printing -> s.output == output
+            is PrintState.WaitingForPaper -> s.output == output
+            is PrintState.Finished -> s.output == output
+            else -> false
+        }
+    }
 
     private open class FakeSession(override val output: OutputStream = OutputStream.nullOutputStream()) : PrinterSession {
         override fun finish() = Unit
@@ -158,5 +187,65 @@ class PrintEngineTest {
         engine.resume(0)
         await<PrintState.WaitingForPaper>()
         assertEquals(listOf(PrinterTarget.Usb, wifi), used)
+    }
+
+    @Test
+    fun tellsWhenPaperIsMissingAndWhenThePrinterStops() {
+        answerStatus()
+        start()
+        await<PrintState.WaitingForPaper>()
+        awaitOutput(Output.COMING_OUT)
+        status = PrinterStatus.OUT_OF_PAPER
+        awaitOutput(Output.OUT_OF_PAPER)
+        status = PrinterStatus.BUSY
+        awaitOutput(Output.COMING_OUT)
+        status = PrinterStatus.IDLE
+        awaitOutput(Output.DONE)
+        // The user still decides when to go on.
+        assertIs<PrintState.WaitingForPaper>(engine.state.value)
+        awaitTrue("everything released") { statusClosed.get() == 1 && awake.get() == 0 }
+    }
+
+    @Test
+    fun missingPaperShowsWhileThePrinterIsStillTakingData() {
+        answerStatus()
+        status = PrinterStatus.OUT_OF_PAPER
+        val release = CountDownLatch(1)
+        connect = { _, _, _ ->
+            object : FakeSession() { override fun finish() { release.await(10, TimeUnit.SECONDS) } }
+        }
+        start()
+        awaitOutput(Output.OUT_OF_PAPER)
+        assertIs<PrintState.Printing>(engine.state.value)
+        // Idle does not mean finished before all the data was taken.
+        status = PrinterStatus.IDLE
+        awaitOutput(Output.COMING_OUT)
+        release.countDown()
+        await<PrintState.WaitingForPaper>()
+        awaitOutput(Output.DONE)
+    }
+
+    @Test
+    fun aSilentPrinterChangesNothing() {
+        answerStatus()
+        status = null
+        start()
+        assertEquals(Output.UNKNOWN, await<PrintState.WaitingForPaper>().output)
+        awaitTrue("gave up") { statusClosed.get() == 1 }
+        assertEquals(Output.UNKNOWN, await<PrintState.WaitingForPaper>().output)
+        openStatus = { throw IOException("no network") }
+        engine.continueJob()
+        assertEquals(Output.UNKNOWN, await<PrintState.Finished>().output)
+    }
+
+    @Test
+    fun closingAJobStopsTheQuestions() {
+        answerStatus()
+        start()
+        await<PrintState.WaitingForPaper>()
+        awaitOutput(Output.COMING_OUT)
+        engine.dismiss()
+        awaitTrue("released") { statusClosed.get() == 1 && awake.get() == 0 }
+        assertEquals<PrintState>(PrintState.Idle, engine.state.value)
     }
 }
