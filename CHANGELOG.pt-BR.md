@@ -2,6 +2,11 @@
 
 [English](CHANGELOG.md)
 
+## 0.4.0
+
+- Por Wi-Fi, o app avisa quando a impressora está sem papel, também na notificação
+- Por Wi-Fi, o app avisa quando a impressora realmente parou, e não só quando tudo foi enviado
+
 ## 0.3.3
 
 - Páginas enviadas por Wi-Fi não são mais cortadas quando a impressora demora a recebê-las

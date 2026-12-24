@@ -98,6 +98,13 @@
     <string name="resume">Tentar de novo</string>
     <string name="finished_title">Tudo enviado</string>
     <string name="finished_hint">As últimas folhas ainda podem estar saindo.</string>
+    <string name="still_printing">A impressora ainda está imprimindo.</string>
+    <string name="output_done_title">Impressão concluída</string>
+    <string name="output_done_text">A impressora parou. Confira se todas as folhas saíram.</string>
+    <string name="no_paper_title">Sem papel</string>
+    <string name="no_paper_text">Coloque papel e aperte o botão de iniciar da impressora. A impressão continua de onde parou.</string>
+    <string name="no_paper_text_backs">Coloque as folhas viradas e aperte o botão de iniciar da impressora. A impressão continua de onde parou.</string>
+    <string name="no_paper_notification">Sem papel. Coloque folhas e aperte o botão de iniciar da impressora.</string>
     <string name="done">Concluir</string>
     <plurals name="print_sheets">
         <item quantity="one">Imprimir %1$d folha</item>

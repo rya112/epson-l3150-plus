@@ -33,6 +33,18 @@ Os pixels são RGB de 8 bits. Linhas brancas são omitidas, e uma página sem li
 
 Trabalha com pixels inteiros. Um byte de controle `n` menor que 128 é seguido por `n + 1` pixels literais. A partir de 128, o próximo pixel é repetido `257 - n` vezes. Linhas que não diminuiriam vão sem compressão.
 
+## Estado
+
+Lido por Wi-Fi com SNMP versão 1 (porta UDP 161, comunidade `public`), e observado em uma L3150 real com o firmware 01.39.VD09P1.
+
+| Situação | `hrPrinterStatus.1` | `hrPrinterDetectedErrorState.1` |
+| --- | --- | --- |
+| Disponível | 3 | `00` |
+| Imprimindo | 4 | `00` |
+| Sem papel | 1 | `42` (sem papel, fora de operação) |
+
+É comum perder respostas durante a impressão. A impressora fecha a conexão na porta 9100 quando termina de ler o trabalho inteiro.
+
 ## Não confirmado
 
 - **Rascunho em papel comum:** o valor 0 só apareceu com papel fotográfico.

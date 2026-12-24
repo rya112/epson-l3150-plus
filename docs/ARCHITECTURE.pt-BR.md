@@ -17,7 +17,7 @@ O `core` não conhece o Android. `app` e `cli` dependem dele, nunca o contrário
 
 - **O motor vive mais que as telas.** Ele pertence ao `PlusApp`, e o `PrintService` mantém o processo vivo durante um trabalho.
 - **Os dados nunca são reenviados automaticamente.** A impressora guarda páginas na memória, então o app não sabe o que saiu. Depois de uma falha, o usuário informa quantas folhas estão boas.
-- **O usuário confirma que o papel saiu.** O fim dos dados não é o fim da impressão.
+- **O usuário confirma que o papel saiu.** O fim dos dados não é o fim da impressão. Por Wi-Fi, o motor também lê o estado da impressora, mas só para informar: uma resposta que falta não muda nada.
 - **As páginas são pintadas em faixas**, para nunca manter uma página inteira (cerca de 48 MB) na memória.
 - **O `PrintEngine` recebe a conexão, o renderizador e os serviços do sistema**, o que permite testar sem celular nem impressora.
 - **O Wi-Fi é pedido de forma explícita**, porque o Android pode preferir os dados móveis quando o Wi-Fi está sem internet.

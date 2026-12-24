@@ -33,6 +33,18 @@ Pixels are 8-bit RGB. White rows are left out, and a page without rows is fed bl
 
 Works on whole pixels. A control byte `n` below 128 is followed by `n + 1` literal pixels. From 128 up, the next pixel is repeated `257 - n` times. Rows that would not shrink are sent uncompressed.
 
+## Status
+
+Read over Wi-Fi with SNMP version 1 (UDP port 161, community `public`), and observed on a real L3150 with firmware 01.39.VD09P1.
+
+| Situation | `hrPrinterStatus.1` | `hrPrinterDetectedErrorState.1` |
+| --- | --- | --- |
+| Idle | 3 | `00` |
+| Printing | 4 | `00` |
+| Out of paper | 1 | `42` (no paper, offline) |
+
+Answers get lost often while printing. The printer closes the connection on port 9100 when it has read the whole job.
+
 ## Not confirmed
 
 - **Draft on plain paper:** value 0 was only seen with photo paper.

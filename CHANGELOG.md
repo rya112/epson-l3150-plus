@@ -2,6 +2,11 @@
 
 [Português](CHANGELOG.pt-BR.md)
 
+## 0.4.0
+
+- Over Wi-Fi, the app tells when the printer is out of paper, also in the notification
+- Over Wi-Fi, the app tells when the printer has really stopped, not only when everything was sent
+
 ## 0.3.3
 
 - Pages sent over Wi-Fi are no longer cut when the printer takes long to receive them

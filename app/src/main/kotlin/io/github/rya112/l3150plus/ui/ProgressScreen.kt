@@ -42,6 +42,7 @@ import io.github.rya112.l3150plus.MainViewModel
 import io.github.rya112.l3150plus.R
 import io.github.rya112.l3150plus.core.Pass
 import io.github.rya112.l3150plus.printer.JobRequest
+import io.github.rya112.l3150plus.printer.Output
 import io.github.rya112.l3150plus.printer.PrintState
 import io.github.rya112.l3150plus.printer.Problem
 
@@ -135,10 +136,21 @@ private fun LazyListScope.stages(job: JobRequest, pass: Pass, sending: Boolean) 
 @Composable
 private fun Printing(state: PrintState.Printing, job: JobRequest, model: MainViewModel) {
     val total = state.pass.sides.size
+    val noPaper = state.output == Output.OUT_OF_PAPER
     Frame(
         state.pass,
-        title = stringResource(if (state.pass.isBackPass) R.string.printing_backs else R.string.printing_fronts),
-        text = stringResource(if (state.connecting) R.string.connecting else R.string.progress_hint),
+        title = stringResource(
+            when {
+                noPaper -> R.string.no_paper_title
+                state.pass.isBackPass -> R.string.printing_backs
+                else -> R.string.printing_fronts
+            },
+        ),
+        text = when {
+            noPaper -> noPaperText(state.pass)
+            state.connecting -> stringResource(R.string.connecting)
+            else -> stringResource(R.string.progress_hint)
+        },
         actions = { SecondaryButton(R.string.cancel, model::cancel) },
     ) {
         item {
@@ -156,10 +168,15 @@ private fun Printing(state: PrintState.Printing, job: JobRequest, model: MainVie
     }
 }
 
+@Composable
+private fun noPaperText(pass: Pass) =
+    stringResource(if (pass.isBackPass) R.string.no_paper_text_backs else R.string.no_paper_text)
+
 /** The paper instructions only appear after the user confirms that every sheet came out. */
 @Composable
 private fun WaitingForPaper(state: PrintState.WaitingForPaper, job: JobRequest, model: MainViewModel) {
-    var allOut by remember(state) { mutableStateOf(false) }
+    // Not the whole state: news from the printer must not undo the answer.
+    var allOut by remember(state.printed, state.next) { mutableStateOf(false) }
     val count = state.printed.sides.size
     if (allOut && state.next.isBackPass) {
         FlipScreen(state.next, model)
@@ -178,11 +195,19 @@ private fun WaitingForPaper(state: PrintState.WaitingForPaper, job: JobRequest, 
         return
     }
     val lastPages = state.printed.sides.last().slots.filterNotNull().map { it + 1 }
-    val hint = stringResource(R.string.wait_text)
+    val hint = stringResource(if (state.output == Output.DONE) R.string.output_done_text else R.string.wait_text)
     Frame(
         state.printed,
-        title = pluralStringResource(R.plurals.wait_title, count, count),
-        text = if (lastPages.isEmpty()) hint else "$hint ${stringResource(R.string.wait_last_pages, lastPages.joinToString())}",
+        title = when (state.output) {
+            Output.OUT_OF_PAPER -> stringResource(R.string.no_paper_title)
+            Output.DONE -> stringResource(R.string.output_done_title)
+            else -> pluralStringResource(R.plurals.wait_title, count, count)
+        },
+        text = when {
+            state.output == Output.OUT_OF_PAPER -> noPaperText(state.printed)
+            lastPages.isEmpty() -> hint
+            else -> "$hint ${stringResource(R.string.wait_last_pages, lastPages.joinToString())}"
+        },
         actions = {
             MainButton(pluralStringResource(R.plurals.wait_done, count, count)) { allOut = true }
             SecondaryButton(R.string.report_problem, model::reportProblem)
@@ -197,8 +222,19 @@ private fun WaitingForPaper(state: PrintState.WaitingForPaper, job: JobRequest, 
 private fun Finished(state: PrintState.Finished, job: JobRequest, model: MainViewModel) {
     Frame(
         state.printed,
-        title = stringResource(R.string.finished_title),
-        text = stringResource(R.string.finished_hint),
+        title = stringResource(
+            when (state.output) {
+                Output.OUT_OF_PAPER -> R.string.no_paper_title
+                Output.DONE -> R.string.output_done_title
+                else -> R.string.finished_title
+            },
+        ),
+        text = when (state.output) {
+            Output.OUT_OF_PAPER -> noPaperText(state.printed)
+            Output.DONE -> stringResource(R.string.output_done_text)
+            Output.COMING_OUT -> stringResource(R.string.still_printing)
+            Output.UNKNOWN -> stringResource(R.string.finished_hint)
+        },
         actions = {
             MainButton(stringResource(R.string.done), model::dismiss)
             SecondaryButton(R.string.report_problem, model::reportProblem)

@@ -9,6 +9,7 @@ import android.net.wifi.WifiManager
 import io.github.rya112.l3150plus.core.NetworkPrinter
 import java.io.IOException
 import java.io.OutputStream
+import java.net.DatagramSocket
 import java.net.Socket
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.TimeUnit
@@ -94,6 +95,17 @@ internal class WifiHold(context: Context) {
     fun isOnWifi(): Boolean = network() != null
 
     fun newSocket(): Socket = network()?.socketFactory?.createSocket() ?: Socket()
+
+    fun newDatagramSocket(): DatagramSocket {
+        val socket = DatagramSocket()
+        try {
+            network()?.bindSocket(socket)
+            return socket
+        } catch (e: IOException) {
+            socket.close()
+            throw e
+        }
+    }
 
     private fun network(): Network? = try {
         found.get(3, TimeUnit.SECONDS)
