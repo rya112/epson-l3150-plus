@@ -15,6 +15,7 @@ import androidx.lifecycle.viewModelScope
 import io.github.rya112.l3150plus.core.FlipProfile
 import io.github.rya112.l3150plus.core.LayoutMode
 import io.github.rya112.l3150plus.core.LayoutOptions
+import io.github.rya112.l3150plus.core.MaintenanceTask
 import io.github.rya112.l3150plus.core.Media
 import io.github.rya112.l3150plus.core.NetworkPrinter
 import io.github.rya112.l3150plus.core.PageRange
@@ -31,6 +32,7 @@ import io.github.rya112.l3150plus.document.SidePainter
 import io.github.rya112.l3150plus.printer.JobRequest
 import io.github.rya112.l3150plus.printer.PrintState
 import io.github.rya112.l3150plus.printer.PrinterDiscovery
+import io.github.rya112.l3150plus.printer.PrinterLinks
 import io.github.rya112.l3150plus.printer.PrinterTarget
 import io.github.rya112.l3150plus.printer.SavedJob
 import io.github.rya112.l3150plus.printer.UsbInspector
@@ -45,8 +47,23 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+
+/** How far a [MaintenanceTask] went. */
+enum class MaintenanceStage {
+    SENDING,
+    SENT,
+
+    /** Nothing reached the printer. */
+    NOT_SENT,
+
+    /** The connection failed after it was open, so the printer may have started. */
+    UNKNOWN,
+}
+
+data class Maintenance(val task: MaintenanceTask, val stage: MaintenanceStage)
 
 data class UiState(
     /** Changes with every opened document, even when the name repeats. */
@@ -75,6 +92,7 @@ data class UiState(
     /** Left open when the app was closed. The user has to continue or discard it. */
     val interrupted: SavedJob? = null,
     val restoring: Boolean = false,
+    val maintenance: Maintenance? = null,
 ) {
     val canPrint: Boolean get() = passes.isNotEmpty() && printer != null
 }
@@ -98,6 +116,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private var document: DocumentSource? = null
     private var planning: Job? = null
     private var search: Job? = null
+    private var maintaining: Job? = null
     private val usbReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) = refreshUsb()
     }
@@ -283,7 +302,40 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         if (show) searchPrinters() else search?.cancel()
     }
 
-    fun showHelp(show: Boolean) = mutableState.update { it.copy(showHelp = show, wifiReport = null) }
+    fun showHelp(show: Boolean) {
+        if (!show) forgetMaintenance()
+        mutableState.update { it.copy(showHelp = show, wifiReport = null) }
+    }
+
+    /** Asks the printer for [task] once. It is never sent again by itself. */
+    fun startMaintenance(task: MaintenanceTask) {
+        val target = state.value.printer ?: return
+        // An open job may have sheets waiting for their backs.
+        if (engine.state.value !is PrintState.Idle || maintaining?.isActive == true) return
+        mutableState.update { it.copy(maintenance = Maintenance(task, MaintenanceStage.SENDING)) }
+        maintaining = viewModelScope.launch(Dispatchers.IO) {
+            var open = false
+            val stage = try {
+                PrinterLinks.open(app, target, { !isActive }, ::savePrinter).use {
+                    open = true
+                    it.output.write(task.bytes())
+                    it.output.flush()
+                    it.finish()
+                }
+                MaintenanceStage.SENT
+            } catch (e: Exception) {
+                Log.w("L3150Plus", "$task failed", e)
+                if (open) MaintenanceStage.UNKNOWN else MaintenanceStage.NOT_SENT
+            }
+            if (isActive) mutableState.update { it.copy(maintenance = Maintenance(task, stage)) }
+        }
+    }
+
+    /** Called when the user leaves the step, so that the next one starts clean. */
+    fun forgetMaintenance() {
+        maintaining?.cancel()
+        mutableState.update { it.copy(maintenance = null) }
+    }
 
     fun checkWifi() {
         if (state.value.checking) return

@@ -4,6 +4,7 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.provider.Settings
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -23,6 +25,7 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -35,6 +38,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -43,6 +47,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -51,10 +57,14 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.rya112.l3150plus.MainViewModel
+import io.github.rya112.l3150plus.MaintenanceStage
 import io.github.rya112.l3150plus.R
 import io.github.rya112.l3150plus.UiState
+import io.github.rya112.l3150plus.core.MaintenanceTask
 import io.github.rya112.l3150plus.core.WifiVerdict
+import io.github.rya112.l3150plus.printer.PrintState
 import io.github.rya112.l3150plus.printer.UsbStatus
 import io.github.rya112.l3150plus.printer.WifiReport
 
@@ -65,7 +75,7 @@ fun HelpScreen(state: UiState, model: MainViewModel) {
     var askWps by rememberSaveable { mutableStateOf(false) }
     var showCodes by rememberSaveable { mutableStateOf(false) }
     when {
-        guide != null -> GuideScreen(guide!!, model, onOpen = { guide = it }) { guide = null }
+        guide != null -> GuideScreen(guide!!, state, model, onOpen = { guide = it }) { guide = null }
         showCodes -> CodesScreen { showCodes = false }
         askWps -> WpsQuestion(onBack = { askWps = false }) { askWps = false; guide = it }
         else -> HelpHome(state, model, onNewPassword = { askWps = true }, onCodes = { showCodes = true }) { guide = it }
@@ -79,7 +89,7 @@ private fun HelpHome(state: UiState, model: MainViewModel, onNewPassword: () -> 
         Section(stringResource(R.string.help_topics)) {
             Topic(R.string.topic_password, R.string.topic_password_summary, onNewPassword)
             Topic(R.string.topic_codes, R.string.topic_codes_summary, onCodes)
-            listOf(Guide.DROPS, Guide.DIRECT, Guide.RESET, Guide.USB, Guide.TWO_SIDED).forEach { guide ->
+            listOf(Guide.DROPS, Guide.DIRECT, Guide.RESET, Guide.USB, Guide.TWO_SIDED, Guide.NOZZLES, Guide.CLEANING, Guide.ALIGNMENT, Guide.INK).forEach { guide ->
                 Topic(guide.title, guide.summary) { open(guide) }
             }
         }
@@ -186,10 +196,11 @@ private fun CodesScreen(onBack: () -> Unit) {
 }
 
 @Composable
-private fun GuideScreen(guide: Guide, model: MainViewModel, onOpen: (Guide) -> Unit, onClose: () -> Unit) {
+private fun GuideScreen(guide: Guide, state: UiState, model: MainViewModel, onOpen: (Guide) -> Unit, onClose: () -> Unit) {
     var index by rememberSaveable(guide) { mutableIntStateOf(0) }
     val step = guide.steps[index]
     val last = index == guide.steps.lastIndex
+    DisposableEffect(guide, index) { onDispose { model.forgetMaintenance() } }
     val back: () -> Unit = { if (index > 0) index -= 1 else onClose() }
     Page(stringResource(guide.title), back) {
         LinearProgressIndicator(progress = { (index + 1f) / guide.steps.size }, Modifier.fillMaxWidth())
@@ -204,6 +215,9 @@ private fun GuideScreen(guide: Guide, model: MainViewModel, onOpen: (Guide) -> U
                     Text(report, style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace)
                 }
             }
+            StepAction.NOZZLE_CHECK -> MaintenanceAction(MaintenanceTask.NOZZLE_CHECK, state, model)
+            StepAction.HEAD_CLEANING -> MaintenanceAction(MaintenanceTask.HEAD_CLEANING, state, model)
+            StepAction.NOZZLE_PATTERN -> NozzlePatterns()
             null -> Unit
         }
         when {
@@ -213,6 +227,10 @@ private fun GuideScreen(guide: Guide, model: MainViewModel, onOpen: (Guide) -> U
                 onClose()
                 model.showHelp(false)
                 model.showPrinter(true)
+            }
+            guide == Guide.NOZZLES -> {
+                MainButton(stringResource(R.string.pattern_gaps)) { onOpen(Guide.CLEANING) }
+                OutlinedButton(onClose, Modifier.fillMaxWidth()) { Text(stringResource(R.string.pattern_complete)) }
             }
             guide.checksWifi -> MainButton(stringResource(R.string.check_start)) {
                 onClose()
@@ -255,6 +273,7 @@ private fun PanelDrawing(parts: Set<PanelPart>) {
                 Part(R.string.panel_power, PanelPart.POWER in parts, Modifier.weight(1f))
                 Part(R.string.panel_wifi, PanelPart.WIFI in parts, Modifier.weight(1f))
                 Part(R.string.panel_status, PanelPart.STATUS in parts, Modifier.weight(1f))
+                Part(R.string.panel_stop, PanelPart.STOP in parts, Modifier.weight(1f))
             }
             if (PanelPart.WIFI_LIGHT in parts || PanelPart.DIRECT_LIGHT in parts) {
                 Row(Modifier.fillMaxWidth()) {
@@ -263,6 +282,74 @@ private fun PanelDrawing(parts: Set<PanelPart>) {
                 }
             }
         }
+    }
+}
+
+/** Starts [task] at most once per visit to the step, unless nothing reached the printer. */
+@Composable
+private fun MaintenanceAction(task: MaintenanceTask, state: UiState, model: MainViewModel) {
+    val printing by model.printState.collectAsStateWithLifecycle()
+    var asking by rememberSaveable { mutableStateOf(false) }
+    val cleaning = task == MaintenanceTask.HEAD_CLEANING
+    val label = stringResource(if (cleaning) R.string.clean_now else R.string.check_nozzles_now)
+    val stage = state.maintenance?.takeIf { it.task == task }?.stage
+    when {
+        state.printer == null -> Hint(stringResource(R.string.maintenance_no_printer))
+        printing !is PrintState.Idle || state.interrupted != null -> Hint(stringResource(R.string.maintenance_open_job))
+        stage == MaintenanceStage.SENDING -> LinearProgressIndicator(Modifier.fillMaxWidth())
+        stage == MaintenanceStage.SENT ->
+            Text(stringResource(if (cleaning) R.string.clean_sent else R.string.check_nozzles_sent), style = MaterialTheme.typography.bodyLarge)
+        stage == MaintenanceStage.UNKNOWN ->
+            Text(stringResource(R.string.maintenance_unknown), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.error)
+        else -> {
+            if (stage == MaintenanceStage.NOT_SENT) {
+                Text(stringResource(R.string.maintenance_not_sent), color = MaterialTheme.colorScheme.error)
+            }
+            OutlinedButton(
+                { if (cleaning) asking = true else model.startMaintenance(task) },
+                Modifier.fillMaxWidth().heightIn(min = 56.dp),
+            ) { Text(label) }
+        }
+    }
+    if (asking) {
+        AlertDialog(
+            onDismissRequest = { asking = false },
+            title = { Text(stringResource(R.string.clean_question)) },
+            text = { Text(stringResource(R.string.clean_warning)) },
+            confirmButton = { TextButton({ asking = false; model.startMaintenance(task) }) { Text(label) } },
+            dismissButton = { TextButton({ asking = false }) { Text(stringResource(R.string.cancel)) } },
+        )
+    }
+}
+
+/** A complete nozzle check next to one with gaps. A sketch, not a copy of the printed pattern. */
+@Composable
+private fun NozzlePatterns() {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        NozzlePattern(R.string.pattern_good, emptySet(), Modifier.weight(1f))
+        NozzlePattern(R.string.pattern_bad, setOf(3, 4, 9, 14, 15, 21), Modifier.weight(1f))
+    }
+}
+
+@Composable
+private fun NozzlePattern(label: Int, missing: Set<Int>, modifier: Modifier) {
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        // White in both themes, as the paper is.
+        Canvas(Modifier.fillMaxWidth().aspectRatio(1.2f).background(Color.White, MaterialTheme.shapes.medium).padding(12.dp)) {
+            val columns = 4
+            val rows = 6
+            val cell = Size(size.width / columns, size.height / rows)
+            repeat(columns * rows) { i ->
+                if (i in missing) return@repeat
+                val left = (i % columns) * cell.width
+                val top = (i / columns) * cell.height
+                drawLine(
+                    Color(0xFF1D2B2A), Offset(left, top + cell.height * 0.2f),
+                    Offset(left + cell.width, top + cell.height * 0.8f), strokeWidth = 2.dp.toPx(),
+                )
+            }
+        }
+        Text(stringResource(label), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
     }
 }
 

@@ -37,6 +37,17 @@ Works on whole pixels. A control byte `n` below 128 is followed by `n + 1` liter
 
 Tested over Wi-Fi on a real L3150 with plain A4 paper, standard quality and color: -50 and 50 have a visible effect in both fields, each compared with 0. Positive brightness prints lighter. They also work in shades of gray.
 
+## Maintenance
+
+Commands of the `REMOTE1` block, sent as a job without pages: leave packet mode, reset, `REMOTE1` with the command, reset and a final `REMOTE1` with `JE`. They are described in the [Gimp-Print documentation](https://gimp-print.sourceforge.io/reference-html/x952.html) and were confirmed over Wi-Fi on a real L3150.
+
+| Command | Payload | Effect |
+| --- | --- | --- |
+| `NC` | `00 00` | Prints the nozzle check |
+| `CH` | `00 00` | Cleans the whole print head. The power light flashes meanwhile, but the status goes back to idle within a second |
+
+No documented command was found for Power Cleaning.
+
 ## Status
 
 Read over Wi-Fi with SNMP version 1 (UDP port 161, community `public`), and observed on a real L3150 with firmware 01.39.VD09P1.
@@ -52,6 +63,7 @@ Answers get lost often while printing. The printer closes the connection on port
 ## Not confirmed
 
 - **Brightness and contrast** beyond -50 to 50, and on photo paper.
+- **Maintenance commands** over USB.
 - **Draft on plain paper:** value 0 was only seen with photo paper.
 
 If you test it on a real printer, please open an issue with the result.

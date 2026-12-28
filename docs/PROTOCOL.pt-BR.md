@@ -37,6 +37,17 @@ Trabalha com pixels inteiros. Um byte de controle `n` menor que 128 é seguido p
 
 Testados por Wi-Fi em uma L3150 real, com papel A4 comum, qualidade padrão e cores: -50 e 50 têm efeito visível nos dois campos, cada um comparado com 0. Brilho positivo imprime mais claro. Os dois também funcionam em tons de cinza.
 
+## Manutenção
+
+Comandos do bloco `REMOTE1`, enviados como um trabalho sem páginas: sair do modo de pacotes, reinício, `REMOTE1` com o comando, reinício e um `REMOTE1` final com `JE`. Estão descritos na [documentação do Gimp-Print](https://gimp-print.sourceforge.io/reference-html/x952.html) e foram confirmados por Wi-Fi em uma L3150 real.
+
+| Comando | Conteúdo | Efeito |
+| --- | --- | --- |
+| `NC` | `00 00` | Imprime o teste dos jatos |
+| `CH` | `00 00` | Limpa a cabeça de impressão inteira. A luz do botão ligar pisca enquanto isso, mas o estado volta a livre em menos de um segundo |
+
+Nenhum comando documentado foi encontrado para a Limpeza intensa.
+
 ## Estado
 
 Lido por Wi-Fi com SNMP versão 1 (porta UDP 161, comunidade `public`), e observado em uma L3150 real com o firmware 01.39.VD09P1.
@@ -52,6 +63,7 @@ Lido por Wi-Fi com SNMP versão 1 (porta UDP 161, comunidade `public`), e observ
 ## Não confirmado
 
 - **Brilho e contraste** além de -50 a 50, e em papel fotográfico.
+- **Comandos de manutenção** por USB.
 - **Rascunho em papel comum:** o valor 0 só apareceu com papel fotográfico.
 
 Se você testar isso em uma impressora real, abra uma issue com o resultado.
