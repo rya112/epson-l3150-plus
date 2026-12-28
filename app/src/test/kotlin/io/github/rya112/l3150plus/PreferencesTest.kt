@@ -22,7 +22,7 @@ class PreferencesTest {
 
     @Test
     fun remembersTheLastOptionsExceptThePaperType() {
-        val chosen = PrintSettings(Paper.PHOTO_10X15, Media.PHOTO_GLOSSY, Quality.HIGH, grayscale = true, slow = true)
+        val chosen = PrintSettings(Paper.PHOTO_10X15, Media.PHOTO_GLOSSY, Quality.HIGH, grayscale = true, slow = true, brightness = -20, contrast = 50)
         reopened().settings = chosen
         reopened().fillPhotos = true
         assertEquals(chosen.copy(media = Media.PLAIN), reopened().settings)
@@ -34,6 +34,13 @@ class PreferencesTest {
         values["paper"] = "A3"
         values["quality"] = ""
         assertEquals(PrintSettings(), reopened().settings)
+    }
+
+    @Test
+    fun keepsBrightnessAndContrastInRange() {
+        values["brightness"] = 200
+        values["contrast"] = -200
+        assertEquals(PrintSettings(brightness = 50, contrast = -50), reopened().settings)
     }
 
     private class MemoryStore(private val values: MutableMap<String, Any?>) : SharedPreferences, SharedPreferences.Editor {

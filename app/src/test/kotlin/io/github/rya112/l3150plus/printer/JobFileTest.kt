@@ -40,7 +40,7 @@ class JobFileTest {
     private fun job(files: List<File> = listOf(copy)): JobRequest {
         val flip = FlipProfile(reverseOrder = true, rotateBack = true)
         val sheets = SheetPlanner.sheets((0 until 5).toList(), LayoutOptions(LayoutMode.BOOKLET, fill = true)) { false }
-        val settings = PrintSettings(Paper.A5, Media.MATTE, Quality.HIGH, grayscale = true, slow = true)
+        val settings = PrintSettings(Paper.A5, Media.MATTE, Quality.HIGH, grayscale = true, slow = true, brightness = -20, contrast = 30)
         return JobRequest(FakeDocument(files), settings, SheetPlanner.passes(sheets, 1, flip), flip, PrinterTarget.Usb)
     }
 

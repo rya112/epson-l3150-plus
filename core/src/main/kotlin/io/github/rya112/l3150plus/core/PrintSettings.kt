@@ -52,4 +52,18 @@ data class PrintSettings(
      * Prints in one head direction only: slower, with better vertical alignment.
      */
     val slow: Boolean = false,
-)
+    /** Applied by the printer. Zero changes nothing, and -50 to 50 was seen working on paper. */
+    val brightness: Int = 0,
+    val contrast: Int = 0,
+) {
+    val isAdjusted: Boolean get() = brightness != 0 || contrast != 0
+
+    init {
+        require(brightness in TONE_RANGE && contrast in TONE_RANGE)
+    }
+
+    companion object {
+        /** What fits in the command, which has one signed byte for each value. */
+        val TONE_RANGE = -128..127
+    }
+}

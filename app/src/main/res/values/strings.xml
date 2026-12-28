@@ -48,6 +48,11 @@
     <string name="quality_high">High</string>
     <string name="quality_draft">Draft</string>
     <string name="grayscale">Shades of gray</string>
+    <string name="quality_adjusted">%1$s, adjusted</string>
+    <string name="brightness">Brightness</string>
+    <string name="contrast">Contrast</string>
+    <string name="tone_hint">The printer makes these changes, so the preview does not show them.</string>
+    <string name="tone_reset">Undo brightness and contrast</string>
     <string name="slow">Slow printing</string>
     <string name="slow_hint">The print head only prints in one direction, which can fix misaligned lines.</string>
     <string name="media">Paper type</string>

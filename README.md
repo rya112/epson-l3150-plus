@@ -27,6 +27,7 @@ Get the APK from the [latest release](https://github.com/rya112/epson-l3150-plus
 - Automatic, portrait or landscape orientation
 - Photos shown whole or filling the page
 - Standard, high and slow (one-direction) printing, several paper types and sizes
+- Brightness and contrast
 - Preview of every side before printing
 - Over Wi-Fi, tells when the printer is out of paper and when it has stopped
 - Continues from the right sheet after a jam or a dropped connection, or after Android closes the app

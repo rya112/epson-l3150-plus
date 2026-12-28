@@ -18,6 +18,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -106,7 +107,7 @@ private fun ColumnScope.LayoutOptionsPanel(state: UiState, model: MainViewModel)
     if (state.settings.paper == Paper.LEGAL) {
         Hint(stringResource(R.string.batch_legal))
     } else {
-        Stepper(stringResource(R.string.batch_size), state.batchSize, 1..Preferences.MAX_BATCH, model::setBatchSize)
+        Stepper(stringResource(R.string.batch_size), state.batchSize, 1..Preferences.MAX_BATCH, onChange = model::setBatchSize)
         Hint(stringResource(R.string.batch_hint))
     }
 }
@@ -153,6 +154,16 @@ private fun ColumnScope.QualityPanel(state: UiState, model: MainViewModel) {
     Toggle(stringResource(R.string.grayscale), null, settings.grayscale) { model.setSettings(settings.copy(grayscale = it)) }
     Toggle(stringResource(R.string.slow), stringResource(R.string.slow_hint), settings.slow) {
         model.setSettings(settings.copy(slow = it))
+    }
+    Stepper(stringResource(R.string.brightness), settings.brightness, Preferences.TONES, Preferences.TONE_STEP, signed = true) {
+        model.setSettings(settings.copy(brightness = it))
+    }
+    Stepper(stringResource(R.string.contrast), settings.contrast, Preferences.TONES, Preferences.TONE_STEP, signed = true) {
+        model.setSettings(settings.copy(contrast = it))
+    }
+    Hint(stringResource(R.string.tone_hint))
+    if (settings.isAdjusted) {
+        TextButton({ model.setSettings(settings.copy(brightness = 0, contrast = 0)) }) { Text(stringResource(R.string.tone_reset)) }
     }
 }
 

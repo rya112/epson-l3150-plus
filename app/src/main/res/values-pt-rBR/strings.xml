@@ -48,6 +48,11 @@
     <string name="quality_high">Alta</string>
     <string name="quality_draft">Rascunho</string>
     <string name="grayscale">Tons de cinza</string>
+    <string name="quality_adjusted">%1$s, ajustada</string>
+    <string name="brightness">Brilho</string>
+    <string name="contrast">Contraste</string>
+    <string name="tone_hint">Quem faz esses ajustes é a impressora, então a prévia não os mostra.</string>
+    <string name="tone_reset">Desfazer brilho e contraste</string>
     <string name="slow">Impressão lenta</string>
     <string name="slow_hint">A cabeça imprime em um só sentido, o que pode corrigir linhas desalinhadas.</string>
     <string name="media">Tipo de papel</string>

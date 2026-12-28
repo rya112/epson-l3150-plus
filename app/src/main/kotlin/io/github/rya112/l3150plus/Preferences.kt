@@ -52,6 +52,8 @@ class Preferences(private val store: SharedPreferences) {
                 quality = saved("quality", default.quality),
                 grayscale = store.getBoolean("grayscale", default.grayscale),
                 slow = store.getBoolean("slow", default.slow),
+                brightness = store.getInt("brightness", default.brightness).coerceIn(TONES),
+                contrast = store.getInt("contrast", default.contrast).coerceIn(TONES),
             )
         }
         set(value) = store.edit()
@@ -59,6 +61,8 @@ class Preferences(private val store: SharedPreferences) {
             .putString("quality", value.quality.name)
             .putBoolean("grayscale", value.grayscale)
             .putBoolean("slow", value.slow)
+            .putInt("brightness", value.brightness)
+            .putInt("contrast", value.contrast)
             .apply()
 
     var fillPhotos: Boolean
@@ -74,5 +78,9 @@ class Preferences(private val store: SharedPreferences) {
     companion object {
         /** Two-sided feeder limit given in the L3150 manual. */
         const val MAX_BATCH = 30
+
+        /** Brightness and contrast offered in the app, as far as they were tested on paper. */
+        val TONES = -50..50
+        const val TONE_STEP = 10
     }
 }

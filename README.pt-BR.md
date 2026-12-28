@@ -27,6 +27,7 @@ Baixe o APK da [versão mais recente](https://github.com/rya112/epson-l3150-plus
 - Orientação automática, retrato ou paisagem
 - Fotos inteiras ou preenchendo a folha
 - Impressão padrão, alta e lenta (em um só sentido), vários tipos e tamanhos de papel
+- Brilho e contraste
 - Prévia de cada lado antes de imprimir
 - Por Wi-Fi, avisa quando a impressora está sem papel e quando ela terminou
 - Continua da folha certa depois de um atolamento, de uma queda de conexão ou de o Android fechar o app

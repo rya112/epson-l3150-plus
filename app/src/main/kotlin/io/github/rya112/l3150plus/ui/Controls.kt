@@ -62,17 +62,20 @@ fun Toggle(title: String, detail: String?, checked: Boolean, onChange: (Boolean)
 }
 
 @Composable
-fun Stepper(title: String, value: Int, range: IntRange, onChange: (Int) -> Unit) {
+fun Stepper(title: String, value: Int, range: IntRange, step: Int = 1, signed: Boolean = false, onChange: (Int) -> Unit) {
+    fun label(n: Int) = if (signed && n > 0) "+$n" else "$n"
+    val less = (value - step).coerceAtLeast(range.first)
+    val more = (value + step).coerceAtMost(range.last)
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(title, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
         OutlinedButton(
-            onClick = { onChange(value - 1) }, enabled = value > range.first,
-            modifier = Modifier.semantics { contentDescription = "$title, ${value - 1}" },
+            onClick = { onChange(less) }, enabled = value > range.first,
+            modifier = Modifier.semantics { contentDescription = "$title, ${label(less)}" },
         ) { Text("\u2212") }
-        Text("$value", Modifier.widthIn(min = 48.dp), textAlign = TextAlign.Center, style = MaterialTheme.typography.titleMedium)
+        Text(label(value), Modifier.widthIn(min = 48.dp), textAlign = TextAlign.Center, style = MaterialTheme.typography.titleMedium)
         OutlinedButton(
-            onClick = { onChange(value + 1) }, enabled = value < range.last,
-            modifier = Modifier.semantics { contentDescription = "$title, ${value + 1}" },
+            onClick = { onChange(more) }, enabled = value < range.last,
+            modifier = Modifier.semantics { contentDescription = "$title, ${label(more)}" },
         ) { Text("+") }
     }
 }

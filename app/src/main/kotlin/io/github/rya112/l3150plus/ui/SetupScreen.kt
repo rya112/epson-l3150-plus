@@ -202,7 +202,9 @@ private fun Controls(state: UiState, model: MainViewModel, modifier: Modifier, o
             }
             Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Tile(R.string.paper, paperName(state.settings.paper), Modifier.weight(1f)) { open(OptionPanel.PAPER) }
-                Tile(R.string.quality, qualityName(state.settings.quality), Modifier.weight(1f)) { open(OptionPanel.QUALITY) }
+                val quality = qualityName(state.settings.quality)
+                val adjusted = state.settings.isAdjusted
+                Tile(R.string.quality, if (adjusted) stringResource(R.string.quality_adjusted, quality) else quality, Modifier.weight(1f)) { open(OptionPanel.QUALITY) }
                 val range = state.range.ifBlank { stringResource(R.string.all_pages) }
                 val copies = state.layout.copies
                 Tile(R.string.pages, if (copies > 1) "$range \u00D7$copies" else range, Modifier.weight(1f)) { open(OptionPanel.PAGES) }
