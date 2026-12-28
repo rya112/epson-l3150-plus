@@ -33,6 +33,10 @@ Os pixels são RGB de 8 bits. Linhas brancas são omitidas, e uma página sem li
 
 Trabalha com pixels inteiros. Um byte de controle `n` menor que 128 é seguido por `n + 1` pixels literais. A partir de 128, o próximo pixel é repetido `257 - n` vezes. Linhas que não diminuiriam vão sem compressão.
 
+## Brilho e contraste
+
+Testados por Wi-Fi em uma L3150 real, com papel A4 comum, qualidade padrão e cores: -50 e 50 têm efeito visível nos dois campos, cada um comparado com 0. Brilho positivo imprime mais claro. Os dois também funcionam em tons de cinza.
+
 ## Estado
 
 Lido por Wi-Fi com SNMP versão 1 (porta UDP 161, comunidade `public`), e observado em uma L3150 real com o firmware 01.39.VD09P1.
@@ -47,6 +51,7 @@ Lido por Wi-Fi com SNMP versão 1 (porta UDP 161, comunidade `public`), e observ
 
 ## Não confirmado
 
+- **Brilho e contraste** além de -50 a 50, e em papel fotográfico.
 - **Rascunho em papel comum:** o valor 0 só apareceu com papel fotográfico.
 
 Se você testar isso em uma impressora real, abra uma issue com o resultado.

@@ -2,6 +2,10 @@
 
 [Português](CHANGELOG.pt-BR.md)
 
+## 0.7.0
+
+- Brightness and contrast, in the quality panel. The printer applies them, so the preview does not change
+
 ## 0.6.0
 
 - A job interrupted because the app was closed can be continued when the app opens again, for up to 24 hours

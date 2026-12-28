@@ -92,6 +92,8 @@ class JobFile(private val file: File, private val now: () -> Long = System::curr
         writeUTF(job.settings.quality.name)
         writeBoolean(job.settings.grayscale)
         writeBoolean(job.settings.slow)
+        writeInt(job.settings.brightness)
+        writeInt(job.settings.contrast)
         writeBoolean(job.flip.reverseOrder)
         writeBoolean(job.flip.rotateBack)
         writeInt(job.passes.size)
@@ -122,7 +124,7 @@ class JobFile(private val file: File, private val now: () -> Long = System::curr
             files = List(readInt()) { File(readUTF()) },
             settings = PrintSettings(
                 Paper.valueOf(readUTF()), Media.valueOf(readUTF()), Quality.valueOf(readUTF()),
-                grayscale = readBoolean(), slow = readBoolean(),
+                grayscale = readBoolean(), slow = readBoolean(), brightness = readInt(), contrast = readInt(),
             ),
             flip = FlipProfile(reverseOrder = readBoolean(), rotateBack = readBoolean()),
             passes = List(readInt()) {
@@ -144,7 +146,7 @@ class JobFile(private val file: File, private val now: () -> Long = System::curr
     companion object {
         /** An abandoned job is given up after a day. */
         const val LIMIT_MS = 24 * 60 * 60 * 1000L
-        private const val FORMAT = 1
+        private const val FORMAT = 2
         private const val EMPTY = -1
     }
 }

@@ -2,6 +2,10 @@
 
 [English](CHANGELOG.md)
 
+## 0.7.0
+
+- Brilho e contraste, no painel de qualidade. Quem os aplica é a impressora, então a prévia não muda
+
 ## 0.6.0
 
 - Uma impressão interrompida porque o app foi fechado pode ser continuada ao abrir o app de novo, por até 24 horas

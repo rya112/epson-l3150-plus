@@ -54,6 +54,8 @@ options:
   --quality Q          draft, standard or high
   --gray               no colour
   --slow               one-direction printing
+  --brightness N       -128 to 127 (default 0), experimental
+  --contrast N         -128 to 127 (default 0), experimental
   --reverse-order      the flipped stack feeds from the last sheet
   --rotate-back        turn the second side upside down
 """
@@ -82,7 +84,7 @@ private fun run(args: List<String>) {
     val flags = setOf("--gray", "--slow", "--reverse-order", "--rotate-back")
     val valued = setOf(
         "--host", "--usb", "--output", "--preview", "--mode", "--per-side", "--orientation", "--fold", "--pages",
-        "--copies", "--batch", "--paper", "--media", "--quality",
+        "--copies", "--batch", "--paper", "--media", "--quality", "--brightness", "--contrast",
     )
     val options = mutableMapOf<String, String>()
     var file: File? = null
@@ -112,6 +114,8 @@ private fun run(args: List<String>) {
         quality = choice(options["--quality"], Quality.STANDARD),
         grayscale = "--gray" in options,
         slow = "--slow" in options,
+        brightness = number("--brightness", 0, PrintSettings.TONE_RANGE),
+        contrast = number("--contrast", 0, PrintSettings.TONE_RANGE),
     )
     val layout = LayoutOptions(
         mode = when (options["--mode"] ?: "single") {

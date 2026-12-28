@@ -26,7 +26,9 @@ class EscprWriter(private val out: OutputStream, private val settings: PrintSett
             u8(settings.media.code)
             u8(settings.quality.code)
             u8(if (settings.grayscale) 1 else 0)
-            u8(0); u8(0); u8(0) // brightness, contrast, saturation
+            u8(settings.brightness)
+            u8(settings.contrast)
+            u8(0) // saturation
             u8(0); u16(0) // palette: none, pixels are RGB
         }
         command('j', "setj") {

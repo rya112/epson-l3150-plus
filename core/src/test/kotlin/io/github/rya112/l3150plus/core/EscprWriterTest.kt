@@ -37,6 +37,16 @@ class EscprWriterTest {
     }
 
     @Test
+    fun brightnessAndContrastAreSignedBytes() {
+        fun header(brightness: Int, contrast: Int) =
+            encode(PrintSettings(brightness = brightness, contrast = contrast)) { startPage(false); endPage() }.hex("setq")
+        assertEquals("00010019ce00000000", header(25, -50))
+        assertEquals("000100807f00000000", header(-128, 127))
+        assertFailsWith<IllegalArgumentException> { header(128, 0) }
+        assertFailsWith<IllegalArgumentException> { header(0, -129) }
+    }
+
+    @Test
     fun rowsSurviveTheRoundTrip() {
         val width = Paper.A6.printableWidthPx
         val random = Random(7)
