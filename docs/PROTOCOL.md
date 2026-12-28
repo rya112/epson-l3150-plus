@@ -15,6 +15,8 @@ The stream goes unchanged to TCP port 9100 or to the USB printer interface.
 
 Each command is `ESC`, a group letter, a **little-endian** 32-bit payload length, a 4-letter name and the payload. Values inside payloads are **big endian**.
 
+A job cut in the middle of a page left the sheet inside a real L3150, which stayed busy and did not print the next job. To cancel, the app ends the page and the job (`endp`, `endj` and the final block). Confirmed over Wi-Fi with a one-page job: the printer let go of the sheet, closed the connection and printed the next job. The end waits behind the data already handed over, so this took 50 seconds on a connection of about 5 KB/s.
+
 ## Commands
 
 | Command | Payload |
@@ -58,11 +60,15 @@ Read over Wi-Fi with SNMP version 1 (UDP port 161, community `public`), and obse
 | Printing | 4 | `00` |
 | Out of paper | 1 | `42` (no paper, offline) |
 
+By RFC 2790, a jam sets bit `04` of the second value and an open cover sets bit `08`. The app follows it, but neither was seen on a real L3150.
+
 Answers get lost often while printing. The printer closes the connection on port 9100 when it has read the whole job.
 
 ## Not confirmed
 
 - **Brightness and contrast** beyond -50 to 50, and on photo paper.
+- **Ending a job early** over USB, or with more pages to follow.
+- **Jam and open cover** in the status.
 - **Maintenance commands** over USB.
 - **Draft on plain paper:** value 0 was only seen with photo paper.
 

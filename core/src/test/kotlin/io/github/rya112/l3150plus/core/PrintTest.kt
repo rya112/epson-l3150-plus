@@ -45,6 +45,47 @@ class PrintTest {
         }
     }
 
+    /** The bytes after the last page of a job that ran to its end. */
+    private fun jobEnd(): String {
+        val whole = ByteArrayOutputStream().also { PrintJob.send(it, settings, sides, renderer) }.toString("ISO-8859-1")
+        return whole.substring(whole.lastIndexOf("endp") - 6)
+    }
+
+    @Test
+    fun cancellingInTheMiddleOfAPageEndsThePageAndTheJob() {
+        val out = ByteArrayOutputStream()
+        var asked = 0
+        val sent = mutableListOf<Int>()
+        assertFailsWith<PrintCancelledException> {
+            PrintJob.send(out, settings, sides, renderer, isCancelled = { ++asked > 100 }) { sent += it }
+        }
+        val job = EscprDecoder(out.toByteArray())
+        assertEquals(1, job.pages.size)
+        assertTrue(job.pages[0].rows.size in 1..100)
+        assertEquals(emptyList(), sent)
+        assertTrue(out.toString("ISO-8859-1").endsWith(jobEnd()))
+    }
+
+    @Test
+    fun aPageThatCannotBePaintedStillEndsTheJob() {
+        val out = ByteArrayOutputStream()
+        assertFailsWith<RenderException> {
+            PrintJob.send(out, settings, sides, { side, width, top, rows, pixels ->
+                if (side.slots[0] == 2) throw IOException("bad page")
+                renderer.render(side, width, top, rows, pixels)
+            })
+        }
+        assertEquals(3, EscprDecoder(out.toByteArray()).pages.size)
+        assertTrue(out.toString("ISO-8859-1").endsWith(jobEnd()))
+    }
+
+    @Test
+    fun cancellingBeforeTheStartSendsNothing() {
+        val out = ByteArrayOutputStream()
+        assertFailsWith<PrintCancelledException> { PrintJob.send(out, settings, sides, renderer, isCancelled = { true }) }
+        assertEquals(0, out.size())
+    }
+
     @Test
     fun onlyPrivateNumericAddressesAreAccepted() {
         for (ok in listOf("192.168.15.20", " 10.0.0.9 ", "172.16.4.4", "169.254.1.1", "fe80::1", "fd00::5")) {
@@ -72,10 +113,12 @@ class PrintTest {
                 delays = longArrayOf(0, 1, 1, 1),
             )
             val expected = ByteArrayOutputStream().also { PrintJob.send(it, settings, sides, renderer) }.toByteArray()
+            val buffer = socket.sendBufferSize
             socket.getOutputStream().write(expected)
             NetworkPrinter.finish(socket)
             reader.join(5_000)
             assertEquals(3, attempts)
+            assertEquals(128 * 1024, buffer)
             assertContentEquals(expected, received.toByteArray())
         }
     }

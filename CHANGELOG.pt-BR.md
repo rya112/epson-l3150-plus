@@ -2,6 +2,14 @@
 
 [English](CHANGELOG.md)
 
+## 0.9.0
+
+- Por Wi-Fi, o app avisa quando a impressora está ocupada com outra coisa, e percebe a falta de papel antes de conectar
+- Por Wi-Fi, o app avisa quando a impressora indica atolamento ou tampa aberta
+- O modo desenvolvedor, ligado com 5 toques no número da versão, mostra um log do que acontece durante a impressão
+- Cancelar encerra o trabalho corretamente, para a folha não ficar presa na impressora e travar a próxima impressão
+- O app orienta o que fazer quando a impressora demora demais ou não recebe o fim de um trabalho cancelado
+
 ## 0.8.0
 
 - A ajuda explica como testar e limpar a cabeça de impressão, o que fazer com linhas tortas e como conferir os tanques de tinta

@@ -2,6 +2,14 @@
 
 [Português](CHANGELOG.pt-BR.md)
 
+## 0.9.0
+
+- Over Wi-Fi, the app tells when the printer is busy with something else, and notices missing paper before it connects
+- Over Wi-Fi, the app tells when the printer reports a paper jam or an open cover
+- Developer mode, turned on with 5 taps on the version, shows a log of what happens while printing
+- Cancelling ends the job properly, so that the sheet does not stay inside the printer and block the next job
+- The app tells what to do when the printer takes too long or did not take the end of a cancelled job
+
 ## 0.8.0
 
 - Help explains how to test and clean the print head, what to do about crooked lines and how to check the ink tanks

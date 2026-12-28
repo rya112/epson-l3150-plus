@@ -65,17 +65,26 @@ class PrintService : Service() {
         )
         val text = when (state) {
             is PrintState.Printing ->
-                if (state.output == Output.OUT_OF_PAPER) getString(R.string.no_paper_notification)
+                if (state.cancelling) getString(R.string.cancelling_title)
+                else if (state.output == Output.OUT_OF_PAPER) getString(R.string.no_paper_notification)
+                else if (state.output == Output.NEEDS_ATTENTION) getString(R.string.attention_notification)
                 else getString(R.string.progress_sent, state.sent, state.pass.sides.size)
             is PrintState.WaitingForPaper -> getString(
                 when (state.output) {
                     Output.OUT_OF_PAPER -> R.string.no_paper_notification
+                    Output.NEEDS_ATTENTION -> R.string.attention_notification
                     Output.DONE -> R.string.output_done_text
                     else -> R.string.wait_notification
                 },
             )
             is PrintState.Finished ->
-                getString(if (state.output == Output.OUT_OF_PAPER) R.string.no_paper_notification else R.string.still_printing)
+                getString(
+                    when (state.output) {
+                        Output.OUT_OF_PAPER -> R.string.no_paper_notification
+                        Output.NEEDS_ATTENTION -> R.string.attention_notification
+                        else -> R.string.still_printing
+                    },
+                )
             is PrintState.Stopped -> getString(R.string.stopped_title)
             else -> ""
         }
@@ -91,7 +100,7 @@ class PrintService : Service() {
     }
 
     /** Everything was sent, but the printer is still being watched. */
-    private val PrintState.Finished.isOpen get() = output == Output.COMING_OUT || output == Output.OUT_OF_PAPER
+    private val PrintState.Finished.isOpen get() = output in listOf(Output.COMING_OUT, Output.OUT_OF_PAPER, Output.NEEDS_ATTENTION)
 
     companion object {
         private const val CHANNEL = "printing"

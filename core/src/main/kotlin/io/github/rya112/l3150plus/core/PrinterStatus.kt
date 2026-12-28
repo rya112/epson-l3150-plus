@@ -8,7 +8,12 @@ import java.net.DatagramSocket
 import java.net.InetAddress
 
 /** What the printer says it is doing. */
-enum class PrinterStatus { IDLE, BUSY, OUT_OF_PAPER }
+enum class PrinterStatus {
+    IDLE, BUSY, OUT_OF_PAPER,
+
+    /** A paper jam or an open cover. */
+    NEEDS_ATTENTION,
+}
 
 /**
  * Asks a network printer for its status with SNMP, reading two values of the standard printer
@@ -17,6 +22,10 @@ enum class PrinterStatus { IDLE, BUSY, OUT_OF_PAPER }
  */
 class StatusReader(address: InetAddress, private val socket: DatagramSocket, port: Int = PORT) : Closeable {
     private var id = 0
+
+    /** The values behind the last answer, for the print log. Null when there was none. */
+    var raw: String? = null
+        private set
 
     init {
         if (!NetworkPrinter.isLocal(address)) throw NotLocalAddressException(address.hostAddress ?: "address")
@@ -27,6 +36,7 @@ class StatusReader(address: InetAddress, private val socket: DatagramSocket, por
 
     /** Blocks for a moment. Returns null when there is no usable answer. */
     fun read(): PrinterStatus? = try {
+        raw = null
         id = id % 0x7FFF + 1
         val request = Snmp.request(id)
         socket.send(DatagramPacket(request, request.size))
@@ -36,7 +46,9 @@ class StatusReader(address: InetAddress, private val socket: DatagramSocket, por
         while (status == null && left-- > 0) {
             answer.length = 1500
             socket.receive(answer)
-            status = Snmp.status(answer.data.copyOf(answer.length), id)
+            val values = Snmp.values(answer.data.copyOf(answer.length), id)
+            raw = values?.toString()
+            status = values?.status
         }
         status
     } catch (_: IOException) {
@@ -69,6 +81,9 @@ internal object Snmp {
     private const val STATUS_IDLE = 3
     private const val ERROR_NO_PAPER = 0x40
 
+    /** Jam and open door, as RFC 2790 defines them. Not seen on a real L3150 yet. */
+    private const val ERROR_ATTENTION = 0x04 or 0x08
+
     fun request(id: Int): ByteArray {
         val zero = item(INTEGER, byteArrayOf(0))
         val names = item(SEQUENCE, item(OBJECT_ID, STATUS), item(NULL)) + item(SEQUENCE, item(OBJECT_ID, ERRORS), item(NULL))
@@ -81,8 +96,26 @@ internal object Snmp {
         )
     }
 
+    class Values(private val state: Int, private val errors: ByteArray) {
+        val status: PrinterStatus
+            get() {
+                val first = errors.firstOrNull()?.toInt() ?: 0
+                return when {
+                    // First, because loading paper would not solve it.
+                    first and ERROR_ATTENTION != 0 -> PrinterStatus.NEEDS_ATTENTION
+                    first and ERROR_NO_PAPER != 0 -> PrinterStatus.OUT_OF_PAPER
+                    state == STATUS_IDLE -> PrinterStatus.IDLE
+                    else -> PrinterStatus.BUSY
+                }
+            }
+
+        override fun toString() = "$state/" + errors.joinToString("") { "%02x".format(it) }
+    }
+
+    fun status(answer: ByteArray, id: Int): PrinterStatus? = values(answer, id)?.status
+
     /** Returns null for anything but a complete answer to request [id]. */
-    fun status(answer: ByteArray, id: Int): PrinterStatus? = try {
+    fun values(answer: ByteArray, id: Int): Values? = try {
         val message = Reader(answer).enter(SEQUENCE)
         message.next(INTEGER)
         message.next(TEXT)
@@ -97,13 +130,7 @@ internal object Snmp {
         if (!sameRequest || failed || !expected) {
             null
         } else {
-            val state = number(first.next(INTEGER))
-            val errors = second.next(TEXT).firstOrNull()?.toInt() ?: 0
-            when {
-                errors and ERROR_NO_PAPER != 0 -> PrinterStatus.OUT_OF_PAPER
-                state == STATUS_IDLE -> PrinterStatus.IDLE
-                else -> PrinterStatus.BUSY
-            }
+            Values(number(first.next(INTEGER)), second.next(TEXT))
         }
     } catch (_: MalformedAnswer) {
         null

@@ -15,6 +15,8 @@ Os dados vão sem alteração para a porta TCP 9100 ou para a interface USB de i
 
 Cada comando é formado por `ESC`, uma letra de grupo, o tamanho do conteúdo em 32 bits **little endian**, um nome de 4 letras e o conteúdo. Os valores dentro do conteúdo são **big endian**.
 
+Um trabalho cortado no meio de uma página deixou a folha presa em uma L3150 real, que continuou ocupada e não imprimiu o trabalho seguinte. Para cancelar, o app encerra a página e o trabalho (`endp`, `endj` e o bloco final). Confirmado por Wi-Fi com um trabalho de uma página: a impressora soltou a folha, fechou a conexão e imprimiu o trabalho seguinte. O fim espera atrás dos dados já entregues, então isso levou 50 segundos em uma conexão de uns 5 KB/s.
+
 ## Comandos
 
 | Comando | Conteúdo |
@@ -58,11 +60,15 @@ Lido por Wi-Fi com SNMP versão 1 (porta UDP 161, comunidade `public`), e observ
 | Imprimindo | 4 | `00` |
 | Sem papel | 1 | `42` (sem papel, fora de operação) |
 
+Pela RFC 2790, um atolamento liga o bit `04` do segundo valor e uma tampa aberta liga o bit `08`. O app segue essa regra, mas nenhum dos dois foi visto em uma L3150 real.
+
 É comum perder respostas durante a impressão. A impressora fecha a conexão na porta 9100 quando termina de ler o trabalho inteiro.
 
 ## Não confirmado
 
 - **Brilho e contraste** além de -50 a 50, e em papel fotográfico.
+- **Encerrar um trabalho antes do fim** por USB, ou com mais páginas pela frente.
+- **Atolamento e tampa aberta** no estado.
 - **Comandos de manutenção** por USB.
 - **Rascunho em papel comum:** o valor 0 só apareceu com papel fotográfico.
 
