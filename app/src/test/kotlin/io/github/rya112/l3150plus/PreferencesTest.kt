@@ -43,6 +43,13 @@ class PreferencesTest {
         assertEquals(PrintSettings(brightness = 50, contrast = -50), reopened().settings)
     }
 
+    @Test
+    fun developerModeIsOffUntilChosen() {
+        assertEquals(false, reopened().developer)
+        reopened().developer = true
+        assertEquals(true, reopened().developer)
+    }
+
     private class MemoryStore(private val values: MutableMap<String, Any?>) : SharedPreferences, SharedPreferences.Editor {
         @Suppress("UNCHECKED_CAST")
         private fun <T> get(key: String?, default: T): T = if (key in values) values[key] as T else default

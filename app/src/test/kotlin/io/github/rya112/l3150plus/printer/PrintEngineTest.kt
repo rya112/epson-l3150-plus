@@ -46,8 +46,9 @@ class PrintEngineTest {
         override fun save(job: JobRequest, position: JobPosition) { saved = job to position }
         override fun clear() { saved = null }
     }
+    private var grace = 10_000L
     private var engine = newEngine()
-    private fun newEngine() = PrintEngine({ t, c, a -> connect(t, c, a) }, { render }, host, { openStatus(it) }, store, statusIntervalMs = 5)
+    private fun newEngine() = PrintEngine({ t, c, a -> connect(t, c, a) }, { render }, host, { openStatus(it) }, store, statusIntervalMs = 5, cancelGraceMs = grace, stuckGraceMs = 50)
 
     /** What the printer says from now on. */
     @Volatile private var status: PrinterStatus? = PrinterStatus.BUSY
@@ -169,7 +170,114 @@ class PrintEngineTest {
     }
 
     @Test
+    fun theLogTellsAPrintWithoutNamingTheDocument() {
+        val folder = kotlin.io.path.createTempDirectory("log").toFile()
+        val log = PrintLog(java.io.File(folder, "log.txt")).also { it.enable(true) }
+        engine = PrintEngine({ t, c, a -> connect(t, c, a) }, { render }, host, { null }, store, log = log)
+        start()
+        await<PrintState.WaitingForPaper>()
+        log.flush()
+        folder.deleteRecursively()
+        val text = log.lines.value.joinToString("\n")
+        for (part in listOf("Pass 1 of 2, fronts: 2 sides, 0 already good, USB, A6", "Side 2 of 2 handed over", "Pass finished")) {
+            assertTrue(part in text, text)
+        }
+        assertTrue(NoDocument.name !in text, text)
+    }
+
+    @Test
+    fun cancellingEndsTheJobInsteadOfCuttingIt() {
+        val bytes = java.io.ByteArrayOutputStream()
+        val aborts = AtomicInteger()
+        val finishes = AtomicInteger()
+        connect = { _, _, _ ->
+            object : FakeSession(bytes) {
+                override fun finish() { finishes.incrementAndGet() }
+                override fun abort() { aborts.incrementAndGet() }
+            }
+        }
+        val gate = CountDownLatch(1)
+        val painting = holdFirstSide(gate)
+        start()
+        assertTrue(painting.await(10, TimeUnit.SECONDS))
+        engine.cancel()
+        assertTrue(assertIs<PrintState.Printing>(engine.state.value).cancelling)
+        gate.countDown()
+        val stopped = await<PrintState.Stopped>()
+        assertEquals(Problem.CANCELLED to 0, stopped.problem to stopped.sent)
+        assertEquals(1 to 0, finishes.get() to aborts.get())
+        val text = bytes.toString("ISO-8859-1")
+        assertTrue("endp" in text && "endj" in text)
+        // The next pass starts clean.
+        engine.resume(0)
+        await<PrintState.WaitingForPaper>()
+    }
+
+    @Test
+    fun aPrinterThatTakesNothingIsCutAfterAWhile() {
+        grace = 50
+        engine = newEngine()
+        val aborted = CountDownLatch(1)
+        val writing = CountDownLatch(1)
+        connect = { _, _, _ ->
+            object : FakeSession(object : OutputStream() {
+                override fun write(b: Int) {
+                    writing.countDown()
+                    aborted.await(10, TimeUnit.SECONDS)
+                    throw IOException("Socket closed")
+                }
+            }) {
+                override fun abort() = aborted.countDown()
+            }
+        }
+        start()
+        assertTrue(writing.await(10, TimeUnit.SECONDS))
+        engine.cancel()
+        assertEquals(Problem.CUT, await<PrintState.Stopped>().problem)
+        assertEquals(0, awake.get())
+    }
+
+    /** Starts a job whose end the printer never takes. The result counts down when it is cut. */
+    private fun startWithoutEnd(): CountDownLatch {
+        val draining = CountDownLatch(1)
+        val aborted = CountDownLatch(1)
+        connect = { _, _, _ ->
+            object : FakeSession() {
+                override fun finish() { draining.countDown(); aborted.await(10, TimeUnit.SECONDS) }
+                override fun abort() = aborted.countDown()
+            }
+        }
+        start()
+        assertTrue(draining.await(10, TimeUnit.SECONDS))
+        return aborted
+    }
+
+    @Test
+    fun theUserMayStopWaitingAfterCancelling() {
+        val aborted = startWithoutEnd()
+        engine.stopWaiting() // Nothing was cancelled yet.
+        engine.cancel()
+        assertEquals(false, aborted.await(200, TimeUnit.MILLISECONDS))
+        engine.stopWaiting()
+        assertEquals(Problem.CUT, await<PrintState.Stopped>().problem)
+    }
+
+    @Test
+    fun aPrinterWithoutPaperGetsLessTimeToEndTheJob() {
+        answerStatus()
+        status = PrinterStatus.OUT_OF_PAPER
+        startWithoutEnd()
+        awaitOutput(Output.OUT_OF_PAPER)
+        val start = System.nanoTime()
+        engine.cancel()
+        assertEquals(Problem.CUT, await<PrintState.Stopped>().problem)
+        assertTrue(System.nanoTime() - start < TimeUnit.SECONDS.toNanos(5))
+    }
+
+    @Test
     fun cancellingWhileThePrinterDrainsIsNotSuccess() {
+        grace = 50
+        engine = newEngine()
         val draining = CountDownLatch(1)
         val aborted = CountDownLatch(1)
         connect = { _, _, _ ->
@@ -181,7 +289,7 @@ class PrintEngineTest {
         start()
         assertTrue(draining.await(10, TimeUnit.SECONDS))
         engine.cancel()
-        assertEquals(Problem.CANCELLED, await<PrintState.Stopped>().problem)
+        assertEquals(Problem.CUT, await<PrintState.Stopped>().problem)
     }
 
     @Test
@@ -231,6 +339,90 @@ class PrintEngineTest {
         release.countDown()
         await<PrintState.WaitingForPaper>()
         awaitOutput(Output.DONE)
+    }
+
+    @Test
+    fun tellsWhatThePrinterIsDoingBeforeItConnects() {
+        answerStatus()
+        val release = CountDownLatch(1)
+        connect = { _, _, _ -> release.await(10, TimeUnit.SECONDS); FakeSession() }
+        start()
+        awaitOutput(Output.BUSY)
+        status = PrinterStatus.OUT_OF_PAPER
+        awaitOutput(Output.OUT_OF_PAPER)
+        status = PrinterStatus.NEEDS_ATTENTION
+        awaitOutput(Output.NEEDS_ATTENTION)
+        status = PrinterStatus.IDLE
+        awaitOutput(Output.UNKNOWN)
+        assertTrue(assertIs<PrintState.Printing>(engine.state.value).connecting)
+        assertEquals(emptyList(), printed)
+        release.countDown()
+        await<PrintState.WaitingForPaper>()
+        awaitOutput(Output.DONE)
+    }
+
+    /**
+     * Renders nothing until [gate] opens, like a printer that takes the data slowly. The result
+     * opens when the first page starts.
+     */
+    private fun holdFirstSide(gate: CountDownLatch): CountDownLatch {
+        val normal = render
+        val painting = CountDownLatch(1)
+        render = SideRenderer { side, width, top, rows, pixels ->
+            painting.countDown()
+            gate.await(10, TimeUnit.SECONDS)
+            normal.render(side, width, top, rows, pixels)
+        }
+        return painting
+    }
+
+    @Test
+    fun aPrinterThatWasBusyShowsUntilItTakesTheFirstSide() {
+        answerStatus()
+        val gate = CountDownLatch(1)
+        holdFirstSide(gate)
+        start()
+        awaitOutput(Output.BUSY)
+        assertEquals(false, assertIs<PrintState.Printing>(engine.state.value).connecting)
+        gate.countDown()
+        await<PrintState.WaitingForPaper>()
+        awaitOutput(Output.COMING_OUT)
+    }
+
+    @Test
+    fun itsOwnPagesDoNotMakeThePrinterLookBusy() {
+        answerStatus()
+        status = PrinterStatus.IDLE
+        val gate = CountDownLatch(1)
+        holdFirstSide(gate)
+        connect = { _, _, _ -> status = PrinterStatus.BUSY; FakeSession() }
+        start()
+        awaitOutput(Output.COMING_OUT)
+        gate.countDown()
+        await<PrintState.WaitingForPaper>()
+    }
+
+    @Test
+    fun aFailedConnectionStopsTheQuestions() {
+        answerStatus()
+        connect = { _, _, _ -> awaitOutput(Output.BUSY); throw IOException() }
+        start()
+        await<PrintState.Stopped>()
+        awaitTrue("released") { statusClosed.get() == 1 && awake.get() == 0 }
+    }
+
+    @Test
+    fun followsThePrinterToItsNewAddress() {
+        val asked = java.util.concurrent.CopyOnWriteArrayList<PrinterTarget>()
+        answerStatus()
+        val answering = openStatus
+        openStatus = { asked += it; answering(it) }
+        val moved = PrinterTarget.Wifi("192.168.0.9", null)
+        connect = { _, _, changed -> awaitTrue("asked") { asked.size == 1 }; changed(moved); FakeSession() }
+        start()
+        await<PrintState.WaitingForPaper>()
+        awaitTrue("asked again") { asked.toList() == listOf(PrinterTarget.Usb, moved) && statusClosed.get() == 1 }
+        awaitOutput(Output.COMING_OUT)
     }
 
     @Test

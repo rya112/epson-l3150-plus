@@ -13,6 +13,11 @@ class NotLocalAddressException(address: String) : IOException("$address is not o
 
 object NetworkPrinter {
     const val PORT = 9100
+    /**
+     * Data waiting here still goes out before the end of a cancelled job. The system would keep
+     * about 500 KB, over a minute of a slow L3150.
+     */
+    private const val SEND_BUFFER = 128 * 1024
     private const val CONNECT_TIMEOUT_MS = 4_000
     private const val DRAIN_TIMEOUT_MS = 10 * 60_000
     private val RETRY_DELAYS_MS = longArrayOf(0, 1_000, 2_000, 4_000)
@@ -74,6 +79,7 @@ object NetworkPrinter {
             if (isCancelled()) throw PrintCancelledException()
             val socket = newSocket()
             try {
+                socket.sendBufferSize = SEND_BUFFER
                 socket.connect(target, CONNECT_TIMEOUT_MS)
                 socket.keepAlive = true
                 socket.tcpNoDelay = true
@@ -89,7 +95,8 @@ object NetworkPrinter {
     /**
      * Ends a job cleanly: signals the end of the data and waits for the printer to take all of
      * it. The L3150 closes the connection when it is done, which can take minutes, because it
-     * reads at the speed it prints. Closing earlier cuts the page. To cancel, close the socket.
+     * reads at the speed it prints. Closing earlier cuts the page, also when cancelling: end the job
+     * first, and close the socket only when the printer does not take the data.
      */
     fun finish(socket: Socket, timeoutMs: Int = DRAIN_TIMEOUT_MS) {
         socket.shutdownOutput()

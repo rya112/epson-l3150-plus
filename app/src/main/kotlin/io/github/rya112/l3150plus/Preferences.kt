@@ -69,6 +69,11 @@ class Preferences(private val store: SharedPreferences) {
         get() = store.getBoolean("fillPhotos", false)
         set(value) = store.edit().putBoolean("fillPhotos", value).apply()
 
+    /** Shows the print log. */
+    var developer: Boolean
+        get() = store.getBoolean("developer", false)
+        set(value) = store.edit().putBoolean("developer", value).apply()
+
     /** Falls back to [default] when another version saved a name that does not exist here. */
     private inline fun <reified T : Enum<T>> saved(key: String, default: T): T {
         val name = store.getString(key, null)

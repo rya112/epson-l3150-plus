@@ -41,19 +41,27 @@ class WifiSession private constructor(private val hold: WifiHold, private val so
         fun open(
             context: Context,
             target: PrinterTarget.Wifi,
+            log: PrintLog,
             isCancelled: () -> Boolean,
             onAddressChanged: (PrinterTarget.Wifi) -> Unit,
         ): WifiSession {
             val hold = WifiHold(context)
             try {
-                fun connect(address: String) =
-                    NetworkPrinter.connect(NetworkPrinter.localAddress(address), isCancelled = isCancelled, newSocket = hold::newSocket)
+                fun connect(address: String): Socket {
+                    var attempt = 0
+                    return NetworkPrinter.connect(NetworkPrinter.localAddress(address), isCancelled = isCancelled) {
+                        log.add("Connecting to $address, attempt ${++attempt}")
+                        hold.newSocket()
+                    }
+                }
 
                 val socket = try {
                     connect(target.address)
                 } catch (e: IOException) {
                     if (isCancelled()) throw e
+                    log.add("Not connected, ${PrintLog.describe(e)}")
                     val service = target.serviceName ?: throw e
+                    log.add("Searching for the printer again")
                     val moved = PrinterDiscovery.find(context, service, REDISCOVERY_MS) ?: throw e
                     if (moved.address == target.address) throw e
                     connect(moved.address).also { onAddressChanged(moved) }

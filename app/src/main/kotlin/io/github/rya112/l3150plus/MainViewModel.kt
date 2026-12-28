@@ -30,6 +30,7 @@ import io.github.rya112.l3150plus.document.DocumentSource
 import io.github.rya112.l3150plus.document.FlipTestDocument
 import io.github.rya112.l3150plus.document.SidePainter
 import io.github.rya112.l3150plus.printer.JobRequest
+import io.github.rya112.l3150plus.printer.PrintLog
 import io.github.rya112.l3150plus.printer.PrintState
 import io.github.rya112.l3150plus.printer.PrinterDiscovery
 import io.github.rya112.l3150plus.printer.PrinterLinks
@@ -93,6 +94,8 @@ data class UiState(
     val interrupted: SavedJob? = null,
     val restoring: Boolean = false,
     val maintenance: Maintenance? = null,
+    val developer: Boolean = false,
+    val showLog: Boolean = false,
 ) {
     val canPrint: Boolean get() = passes.isNotEmpty() && printer != null
 }
@@ -109,9 +112,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         UiState(
             printer = preferences.printer, flip = preferences.flip, batchSize = preferences.batchSize,
             settings = preferences.settings, layout = LayoutOptions(fill = preferences.fillPhotos),
+            developer = preferences.developer,
         ),
     )
     val state: StateFlow<UiState> = mutableState.asStateFlow()
+
+    val logLines: StateFlow<List<String>> = app.printLog.lines
 
     private var document: DocumentSource? = null
     private var planning: Job? = null
@@ -257,6 +263,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun continueJob() = engine.continueJob()
     fun resume(goodSides: Int) = engine.resume(goodSides)
     fun cancel() = engine.cancel()
+    fun stopWaiting() = engine.stopWaiting()
     fun reportProblem() = engine.reportProblem()
 
     fun dismiss() {
@@ -302,6 +309,17 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         if (show) searchPrinters() else search?.cancel()
     }
 
+    /** Turning developer mode off also deletes the log. */
+    fun setDeveloper(on: Boolean) {
+        preferences.developer = on
+        app.printLog.enable(on)
+        mutableState.update { it.copy(developer = on, showLog = it.showLog && on) }
+    }
+
+    fun showLog(show: Boolean) = mutableState.update { it.copy(showLog = show && it.developer) }
+    fun clearLog() = app.printLog.clear()
+    fun shareableLog(): String = app.printLog.shareable()
+
     fun showHelp(show: Boolean) {
         if (!show) forgetMaintenance()
         mutableState.update { it.copy(showHelp = show, wifiReport = null) }
@@ -315,8 +333,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         mutableState.update { it.copy(maintenance = Maintenance(task, MaintenanceStage.SENDING)) }
         maintaining = viewModelScope.launch(Dispatchers.IO) {
             var open = false
+            app.printLog.add("Maintenance: $task")
             val stage = try {
-                PrinterLinks.open(app, target, { !isActive }, ::savePrinter).use {
+                PrinterLinks.open(app, target, app.printLog, { !isActive }, ::savePrinter).use {
                     open = true
                     it.output.write(task.bytes())
                     it.output.flush()
@@ -325,6 +344,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 MaintenanceStage.SENT
             } catch (e: Exception) {
                 Log.w("L3150Plus", "$task failed", e)
+                app.printLog.add("Maintenance failed, ${PrintLog.describe(e)}")
                 if (open) MaintenanceStage.UNKNOWN else MaintenanceStage.NOT_SENT
             }
             if (isActive) mutableState.update { it.copy(maintenance = Maintenance(task, stage)) }

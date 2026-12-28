@@ -32,6 +32,15 @@ class PrinterStatusTest {
         assertEquals(PrinterStatus.OUT_OF_PAPER, Snmp.status(answer(1, 0x42), 1))
     }
 
+    /** Values from RFC 2790, not from a real printer. */
+    @Test
+    fun jamsAndOpenCoversNeedAttention() {
+        assertEquals(PrinterStatus.NEEDS_ATTENTION, Snmp.status(answer(1, 0x04), 1))
+        assertEquals(PrinterStatus.NEEDS_ATTENTION, Snmp.status(answer(1, 0x08), 1))
+        assertEquals(PrinterStatus.NEEDS_ATTENTION, Snmp.status(answer(1, 0x46), 1))
+        assertEquals(PrinterStatus.BUSY, Snmp.status(answer(1, 0x02), 1))
+    }
+
     @Test
     fun anythingElseIsUnknown() {
         val good = answer(3, 0)
@@ -57,8 +66,10 @@ class PrinterStatusTest {
             }
             StatusReader(InetAddress.getByName("192.168.0.50"), socket, printer.localPort).use {
                 assertEquals(PrinterStatus.OUT_OF_PAPER, it.read())
+                assertEquals("1/42", it.raw)
                 server.join(5_000)
                 assertNull(it.read())
+                assertNull(it.raw)
             }
         }
     }

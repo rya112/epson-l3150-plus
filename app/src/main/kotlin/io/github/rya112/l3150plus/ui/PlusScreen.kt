@@ -3,6 +3,7 @@ package io.github.rya112.l3150plus.ui
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.rya112.l3150plus.MainViewModel
@@ -19,13 +20,18 @@ fun PlusScreen(model: MainViewModel) {
     val pickImages = { imagePicker.launch(arrayOf("image/*")) }
     val interrupted = state.interrupted
 
-    when {
-        // Help may cover a job that stopped, but never one that is printing.
-        state.showHelp && printing !is PrintState.Printing -> HelpScreen(state, model)
-        printing !is PrintState.Idle -> ProgressScreen(printing, model)
-        interrupted != null -> InterruptedScreen(interrupted, state.restoring, model)
-        state.showPrinter -> PrinterScreen(state, model)
-        state.documentName == null -> StartScreen(state, model, pickPdf, pickImages)
-        else -> SetupScreen(state, model)
+    val openLog = if (state.developer) ({ model.showLog(true) }) else null
+    CompositionLocalProvider(LocalOpenLog provides openLog) {
+        when {
+            // Covers everything, since it matters most while something prints.
+            state.showLog -> LogScreen(model)
+            // Help may cover a job that stopped, but never one that is printing.
+            state.showHelp && printing !is PrintState.Printing -> HelpScreen(state, model)
+            printing !is PrintState.Idle -> ProgressScreen(printing, model)
+            interrupted != null -> InterruptedScreen(interrupted, state.restoring, model)
+            state.showPrinter -> PrinterScreen(state, model)
+            state.documentName == null -> StartScreen(state, model, pickPdf, pickImages)
+            else -> SetupScreen(state, model)
+        }
     }
 }

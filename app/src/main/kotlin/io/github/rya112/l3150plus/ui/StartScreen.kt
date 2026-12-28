@@ -1,5 +1,8 @@
 package io.github.rya112.l3150plus.ui
 
+import android.os.SystemClock
+import android.widget.Toast
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,6 +26,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -33,7 +37,7 @@ import io.github.rya112.l3150plus.printer.PrinterTarget
 
 @Composable
 fun StartScreen(state: UiState, model: MainViewModel, pickPdf: () -> Unit, pickImages: () -> Unit) {
-    Scaffold(bottomBar = { VersionFooter() }) { padding ->
+    Scaffold(bottomBar = { VersionFooter(state.developer) { model.setDeveloper(true) } }) { padding ->
         Column(
             Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -59,11 +63,23 @@ fun StartScreen(state: UiState, model: MainViewModel, pickPdf: () -> Unit, pickI
 }
 
 @Composable
-private fun VersionFooter() {
+private fun VersionFooter(developer: Boolean, onDeveloper: () -> Unit) {
     val context = LocalContext.current
+    val openLog = LocalOpenLog.current
+    val taps = remember { TapCounter() }
     val version = remember { context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty() }
-    Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(12.dp), contentAlignment = Alignment.Center) {
-        Hint(stringResource(R.string.version, version))
+    // Not a button, so that screen readers do not announce a hidden action.
+    val tappable = if (developer) Modifier else Modifier.pointerInput(Unit) {
+        detectTapGestures {
+            if (taps.tap(SystemClock.elapsedRealtime())) {
+                onDeveloper()
+                Toast.makeText(context, R.string.developer_mode_on, Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+    Column(Modifier.fillMaxWidth().navigationBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
+        if (openLog != null) TextButton(openLog) { Text(stringResource(R.string.log_title)) }
+        Box(tappable.padding(horizontal = 24.dp, vertical = 12.dp)) { Hint(stringResource(R.string.version, version)) }
     }
 }
 

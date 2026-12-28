@@ -45,6 +45,7 @@ import io.github.rya112.l3150plus.printer.JobRequest
 import io.github.rya112.l3150plus.printer.Output
 import io.github.rya112.l3150plus.printer.PrintState
 import io.github.rya112.l3150plus.printer.Problem
+import kotlinx.coroutines.delay
 
 @Composable
 fun ProgressScreen(state: PrintState, model: MainViewModel) {
@@ -77,6 +78,7 @@ private fun Frame(
     actions: @Composable ColumnScope.() -> Unit,
     content: LazyListScope.() -> Unit,
 ) {
+    val openLog = LocalOpenLog.current
     Column(Modifier.fillMaxSize()) {
         Surface(color = MaterialTheme.colorScheme.surface) {
             Column(
@@ -102,8 +104,11 @@ private fun Frame(
             ) {
                 LazyColumn(
                     Modifier.weight(1f), contentPadding = PaddingValues(20.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp), content = content,
-                )
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    content()
+                    if (openLog != null) item { TextButton(openLog) { Text(stringResource(R.string.log_title)) } }
+                }
                 Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = 12.dp), content = actions)
             }
         }
@@ -136,25 +141,30 @@ private fun LazyListScope.stages(job: JobRequest, pass: Pass, sending: Boolean) 
 @Composable
 private fun Printing(state: PrintState.Printing, job: JobRequest, model: MainViewModel) {
     val total = state.pass.sides.size
-    val noPaper = state.output == Output.OUT_OF_PAPER
+    val trouble = troubleTitle(state.output)
+    // The status only says that the printer is busy, not whether this job goes on.
+    var slow by remember(state.pass, state.sent) { mutableStateOf(false) }
+    LaunchedEffect(state.pass, state.sent) {
+        delay(SLOW_SIDE_MS)
+        slow = true
+    }
     Frame(
         state.pass,
-        title = stringResource(
-            when {
-                noPaper -> R.string.no_paper_title
-                state.pass.isBackPass -> R.string.printing_backs
-                else -> R.string.printing_fronts
-            },
-        ),
+        title = stringResource(if (state.cancelling) R.string.cancelling_title else trouble ?: if (state.pass.isBackPass) R.string.printing_backs else R.string.printing_fronts),
         text = when {
-            noPaper -> noPaperText(state.pass)
+            state.cancelling -> stringResource(R.string.cancelling_text)
+            trouble != null -> troubleText(state.output, state.pass)
+            state.output == Output.BUSY -> stringResource(R.string.printer_busy)
             state.connecting -> stringResource(R.string.connecting)
             else -> stringResource(R.string.progress_hint)
         },
-        actions = { SecondaryButton(R.string.cancel, model::cancel) },
+        actions = {
+            if (state.cancelling) SecondaryButton(R.string.stop_waiting, model::stopWaiting)
+            else SecondaryButton(R.string.cancel, model::cancel)
+        },
     ) {
         item {
-            if (state.connecting) {
+            if (state.connecting || state.cancelling) {
                 LinearProgressIndicator(Modifier.fillMaxWidth())
             } else {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -163,14 +173,30 @@ private fun Printing(state: PrintState.Printing, job: JobRequest, model: MainVie
                 }
             }
         }
+        if (slow && trouble == null && !state.cancelling) item { Hint(stringResource(R.string.slow_side_hint)) }
         batchMap(BatchMap.of(job, state.pass, state.sent))
         stages(job, state.pass, sending = true)
     }
 }
 
+/** Longer than a page normally takes. */
+private const val SLOW_SIDE_MS = 5 * 60_000L
+
+/** Null unless the printer waits for the user. */
+private fun troubleTitle(output: Output): Int? = when (output) {
+    Output.OUT_OF_PAPER -> R.string.no_paper_title
+    Output.NEEDS_ATTENTION -> R.string.attention_title
+    else -> null
+}
+
 @Composable
-private fun noPaperText(pass: Pass) =
-    stringResource(if (pass.isBackPass) R.string.no_paper_text_backs else R.string.no_paper_text)
+private fun troubleText(output: Output, pass: Pass) = stringResource(
+    when {
+        output == Output.NEEDS_ATTENTION -> R.string.attention_text
+        pass.isBackPass -> R.string.no_paper_text_backs
+        else -> R.string.no_paper_text
+    },
+)
 
 /** The paper instructions only appear after the user confirms that every sheet came out. */
 @Composable
@@ -200,11 +226,12 @@ private fun WaitingForPaper(state: PrintState.WaitingForPaper, job: JobRequest, 
         state.printed,
         title = when (state.output) {
             Output.OUT_OF_PAPER -> stringResource(R.string.no_paper_title)
+            Output.NEEDS_ATTENTION -> stringResource(R.string.attention_title)
             Output.DONE -> stringResource(R.string.output_done_title)
             else -> pluralStringResource(R.plurals.wait_title, count, count)
         },
         text = when {
-            state.output == Output.OUT_OF_PAPER -> noPaperText(state.printed)
+            troubleTitle(state.output) != null -> troubleText(state.output, state.printed)
             lastPages.isEmpty() -> hint
             else -> "$hint ${stringResource(R.string.wait_last_pages, lastPages.joinToString())}"
         },
@@ -224,16 +251,16 @@ private fun Finished(state: PrintState.Finished, job: JobRequest, model: MainVie
         state.printed,
         title = stringResource(
             when (state.output) {
-                Output.OUT_OF_PAPER -> R.string.no_paper_title
+                Output.OUT_OF_PAPER, Output.NEEDS_ATTENTION -> troubleTitle(state.output) ?: R.string.finished_title
                 Output.DONE -> R.string.output_done_title
                 else -> R.string.finished_title
             },
         ),
         text = when (state.output) {
-            Output.OUT_OF_PAPER -> noPaperText(state.printed)
+            Output.OUT_OF_PAPER, Output.NEEDS_ATTENTION -> troubleText(state.output, state.printed)
             Output.DONE -> stringResource(R.string.output_done_text)
             Output.COMING_OUT -> stringResource(R.string.still_printing)
-            Output.UNKNOWN -> stringResource(R.string.finished_hint)
+            Output.UNKNOWN, Output.BUSY -> stringResource(R.string.finished_hint)
         },
         actions = {
             MainButton(stringResource(R.string.done), model::dismiss)
@@ -246,7 +273,7 @@ private fun Finished(state: PrintState.Finished, job: JobRequest, model: MainVie
 private fun Stopped(state: PrintState.Stopped, job: JobRequest, model: MainViewModel) {
     // The printer buffers data, so what was sent is only a starting point for the answer.
     var good by remember(state) { mutableIntStateOf(maxOf(0, state.sent - 1)) }
-    val mayHavePrinted = state.sent > 0 || state.problem in listOf(Problem.INTERRUPTED, Problem.CANCELLED, Problem.CLOSED)
+    val mayHavePrinted = state.sent > 0 || state.problem in listOf(Problem.INTERRUPTED, Problem.CANCELLED, Problem.CUT, Problem.CLOSED)
     Frame(
         state.pass,
         title = stringResource(R.string.stopped_title),
@@ -254,6 +281,7 @@ private fun Stopped(state: PrintState.Stopped, job: JobRequest, model: MainViewM
             when (state.problem) {
                 Problem.REPORTED -> R.string.problem_reported
                 Problem.CANCELLED -> R.string.problem_cancelled
+                Problem.CUT -> R.string.problem_cut
                 Problem.UNREACHABLE -> R.string.problem_unreachable
                 Problem.INTERRUPTED -> R.string.problem_interrupted
                 Problem.NOT_LOCAL -> R.string.ip_invalid
