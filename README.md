@@ -31,7 +31,8 @@ Get the APK from the [latest release](https://github.com/rya112/epson-l3150-plus
 - Preview of every side before printing
 - Over Wi-Fi, tells when the printer is out of paper and when it has stopped
 - Continues from the right sheet after a jam or a dropped connection, or after Android closes the app
-- Help section that checks the connection and walks through the fix, including a changed Wi-Fi password
+- Help section that checks the connection and walks through the fix, including a changed Wi-Fi password, and through poor print quality
+- Starts the nozzle check and the cleaning of the print head
 - English and Brazilian Portuguese
 
 Draft quality is an **experimental** option. Borderless printing, scanning and ink levels are not supported yet.

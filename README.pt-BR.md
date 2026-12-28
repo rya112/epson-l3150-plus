@@ -31,7 +31,8 @@ Baixe o APK da [versão mais recente](https://github.com/rya112/epson-l3150-plus
 - Prévia de cada lado antes de imprimir
 - Por Wi-Fi, avisa quando a impressora está sem papel e quando ela terminou
 - Continua da folha certa depois de um atolamento, de uma queda de conexão ou de o Android fechar o app
-- Seção de ajuda que verifica a conexão e guia a solução, inclusive quando a senha do Wi-Fi mudou
+- Seção de ajuda que verifica a conexão e guia a solução, inclusive quando a senha do Wi-Fi mudou, e também quando a impressão sai com falhas
+- Inicia o teste dos jatos e a limpeza da cabeça de impressão
 - Português do Brasil e inglês
 
 A qualidade rascunho é uma opção **experimental**. Impressão sem bordas, scanner e nível de tinta ainda não são suportados.

@@ -177,26 +177,30 @@ class EscprWriter(private val out: OutputStream, private val settings: PrintSett
         fun u32(v: Int) { u16(v ushr 16); u16(v) }
     }
 
-    private companion object {
-        const val MAX_RUN = 129
-        const val MAX_LITERAL = 128
+    internal companion object {
+        private const val MAX_RUN = 129
+        private const val MAX_LITERAL = 128
 
-        fun remote(name: String, vararg data: Int): ByteArray =
+        /** A job that only holds the remote command [name]. */
+        fun remoteJob(name: String, vararg data: Int): ByteArray =
+            LEAVE_PACKET_MODE + RESET + ENTER_REMOTE + remote(name, *data) + EXIT_REMOTE + JOB_SUFFIX
+
+        private fun remote(name: String, vararg data: Int): ByteArray =
             name.toByteArray(Charsets.US_ASCII) +
                 byteArrayOf(data.size.toByte(), (data.size ushr 8).toByte()) +
                 data.map { it.toByte() }.toByteArray()
 
-        val RESET = byteArrayOf(0x1B, '@'.code.toByte())
-        val ENTER_REMOTE = "\u001B(R".toByteArray(Charsets.US_ASCII) +
+        private val LEAVE_PACKET_MODE = byteArrayOf(0, 0, 0, 0x1B, 1) +
+            "@EJL 1284.4\n@EJL     \n".toByteArray(Charsets.US_ASCII)
+        private val RESET = byteArrayOf(0x1B, '@'.code.toByte())
+        private val ENTER_REMOTE = "\u001B(R".toByteArray(Charsets.US_ASCII) +
             byteArrayOf(8, 0, 0) + "REMOTE1".toByteArray(Charsets.US_ASCII)
-        val EXIT_REMOTE = byteArrayOf(0x1B, 0, 0, 0)
-        val ENTER_ESCPR = "\u001B(R".toByteArray(Charsets.US_ASCII) +
+        private val EXIT_REMOTE = byteArrayOf(0x1B, 0, 0, 0)
+        private val ENTER_ESCPR = "\u001B(R".toByteArray(Charsets.US_ASCII) +
             byteArrayOf(6, 0, 0) + "ESCPR".toByteArray(Charsets.US_ASCII)
 
-        val JOB_PREFIX: ByteArray =
-            byteArrayOf(0, 0, 0, 0x1B, 1) +
-                "@EJL 1284.4\n@EJL     \n".toByteArray(Charsets.US_ASCII) +
-                RESET + ENTER_REMOTE +
+        private val JOB_PREFIX: ByteArray =
+            LEAVE_PACKET_MODE + RESET + ENTER_REMOTE +
                 // Job time. A constant keeps the output reproducible and leaks nothing.
                 remote("TI", 0, 0x07, 0x6C, 1, 1, 1, 1, 1) +
                 remote("JS", 0, 0, 0, 0) +
@@ -205,6 +209,6 @@ class EscprWriter(private val out: OutputStream, private val settings: PrintSett
                 remote("PP", 0, 1, 0xFF) +
                 EXIT_REMOTE + ENTER_ESCPR
 
-        val JOB_SUFFIX: ByteArray = RESET + ENTER_REMOTE + remote("JE", 0) + EXIT_REMOTE
+        private val JOB_SUFFIX: ByteArray = RESET + ENTER_REMOTE + remote("JE", 0) + EXIT_REMOTE
     }
 }

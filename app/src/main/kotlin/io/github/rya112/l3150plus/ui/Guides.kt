@@ -3,9 +3,10 @@ package io.github.rya112.l3150plus.ui
 import io.github.rya112.l3150plus.R
 
 /** Parts of the printer's control panel that a step can point at. */
-enum class PanelPart { POWER, WIFI, STATUS, WIFI_LIGHT, DIRECT_LIGHT }
+enum class PanelPart { POWER, WIFI, STATUS, STOP, WIFI_LIGHT, DIRECT_LIGHT }
 
-enum class StepAction { WIFI_SETTINGS, USB_DETAILS }
+/** What a step shows besides its text. */
+enum class StepAction { WIFI_SETTINGS, USB_DETAILS, NOZZLE_PATTERN, NOZZLE_CHECK, HEAD_CLEANING }
 
 class GuideStep(val text: Int, vararg parts: PanelPart, val action: StepAction? = null) {
     val parts: Set<PanelPart> = parts.toSet()
@@ -66,6 +67,33 @@ enum class Guide(val title: Int, val summary: Int, val checksWifi: Boolean, val 
     TWO_SIDED(
         R.string.guide_two_sided, R.string.guide_two_sided_summary, checksWifi = false,
         steps = listOf(GuideStep(R.string.two_sided_1), GuideStep(R.string.two_sided_2), GuideStep(R.string.two_sided_3)),
+    ),
+    NOZZLES(
+        R.string.guide_nozzles, R.string.guide_nozzles_summary, checksWifi = false,
+        steps = listOf(
+            GuideStep(R.string.nozzles_1),
+            GuideStep(R.string.nozzles_2, action = StepAction.NOZZLE_CHECK),
+            GuideStep(R.string.nozzles_3, PanelPart.STOP, PanelPart.POWER),
+            GuideStep(R.string.nozzles_4, action = StepAction.NOZZLE_PATTERN),
+        ),
+    ),
+    CLEANING(
+        R.string.guide_cleaning, R.string.guide_cleaning_summary, checksWifi = false,
+        steps = listOf(
+            GuideStep(R.string.cleaning_1),
+            GuideStep(R.string.cleaning_2, PanelPart.STOP, action = StepAction.HEAD_CLEANING),
+            GuideStep(R.string.cleaning_3, PanelPart.POWER),
+            GuideStep(R.string.cleaning_4, action = StepAction.NOZZLE_CHECK),
+            GuideStep(R.string.cleaning_5),
+        ),
+    ),
+    ALIGNMENT(
+        R.string.guide_alignment, R.string.guide_alignment_summary, checksWifi = false,
+        steps = listOf(GuideStep(R.string.alignment_1), GuideStep(R.string.alignment_2), GuideStep(R.string.alignment_3)),
+    ),
+    INK(
+        R.string.guide_ink, R.string.guide_ink_summary, checksWifi = false,
+        steps = listOf(GuideStep(R.string.ink_1), GuideStep(R.string.ink_2)),
     ),
 }
 

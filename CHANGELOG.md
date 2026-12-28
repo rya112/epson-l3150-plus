@@ -2,6 +2,12 @@
 
 [Português](CHANGELOG.pt-BR.md)
 
+## 0.8.0
+
+- Help explains how to test and clean the print head, what to do about crooked lines and how to check the ink tanks
+- The nozzle check and the head cleaning can be started from the app, in the help section
+- The first screen shows the version of the app
+
 ## 0.7.0
 
 - Brightness and contrast, in the quality panel. The printer applies them, so the preview does not change

@@ -2,6 +2,12 @@
 
 [English](CHANGELOG.md)
 
+## 0.8.0
+
+- A ajuda explica como testar e limpar a cabeça de impressão, o que fazer com linhas tortas e como conferir os tanques de tinta
+- O teste dos jatos e a limpeza da cabeça de impressão podem ser iniciados pelo app, na ajuda
+- A tela inicial mostra a versão do app
+
 ## 0.7.0
 
 - Brilho e contraste, no painel de qualidade. Quem os aplica é a impressora, então a prévia não muda
