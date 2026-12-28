@@ -246,7 +246,7 @@ private fun Finished(state: PrintState.Finished, job: JobRequest, model: MainVie
 private fun Stopped(state: PrintState.Stopped, job: JobRequest, model: MainViewModel) {
     // The printer buffers data, so what was sent is only a starting point for the answer.
     var good by remember(state) { mutableIntStateOf(maxOf(0, state.sent - 1)) }
-    val mayHavePrinted = state.sent > 0 || state.problem in listOf(Problem.INTERRUPTED, Problem.CANCELLED)
+    val mayHavePrinted = state.sent > 0 || state.problem in listOf(Problem.INTERRUPTED, Problem.CANCELLED, Problem.CLOSED)
     Frame(
         state.pass,
         title = stringResource(R.string.stopped_title),
@@ -260,6 +260,7 @@ private fun Stopped(state: PrintState.Stopped, job: JobRequest, model: MainViewM
                 Problem.USB_MISSING -> R.string.problem_usb_missing
                 Problem.USB_DENIED -> R.string.problem_usb_denied
                 Problem.DOCUMENT -> R.string.problem_document
+                Problem.CLOSED -> R.string.problem_closed
             },
         ),
         actions = {

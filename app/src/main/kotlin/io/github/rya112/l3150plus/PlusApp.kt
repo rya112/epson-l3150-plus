@@ -4,20 +4,24 @@ import android.app.Application
 import android.content.Context
 import android.os.PowerManager
 import io.github.rya112.l3150plus.document.SidePainter
+import io.github.rya112.l3150plus.printer.JobFile
 import io.github.rya112.l3150plus.printer.JobHost
 import io.github.rya112.l3150plus.printer.PrintEngine
 import io.github.rya112.l3150plus.printer.PrinterLinks
 import java.io.Closeable
+import java.io.File
 
 /** Holds what outlives the screens, and connects the print engine to Android. */
 class PlusApp : Application() {
     val preferences by lazy { Preferences(this) }
+    val savedJob by lazy { JobFile(File(noBackupFilesDir, "job")) }
     val engine by lazy {
         PrintEngine(
             connect = { target, isCancelled, onAddressChanged -> PrinterLinks.open(this, target, isCancelled, onAddressChanged) },
             rendererFor = { SidePainter(it.document, it.settings.paper, it.flip) },
             host = AndroidJobHost(this),
             openStatus = { PrinterLinks.status(this, it) },
+            store = savedJob,
         )
     }
 }

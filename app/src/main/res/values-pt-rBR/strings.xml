@@ -101,6 +101,12 @@
     <string name="problem_usb_missing">Nenhuma impressora Epson foi encontrada na porta USB. Confira o cabo e o adaptador OTG.</string>
     <string name="problem_usb_denied">O Android precisa da sua permissão para usar a impressora USB.</string>
     <string name="problem_document">Não foi possível preparar uma página deste documento.</string>
+    <string name="problem_closed">O app foi fechado no meio da impressão. A impressora pode ter terminado as páginas que já tinha recebido.</string>
+    <string name="interrupted_title">Continuar a última impressão?</string>
+    <string name="interrupted_text">O app foi fechado antes de terminar “%1$s”. Nada é impresso até você confirmar quais folhas saíram.</string>
+    <string name="interrupted_hint">Deixe o papel como está até a próxima tela. Se você descartar, a cópia do documento feita pelo app é apagada.</string>
+    <string name="interrupted_continue">Continuar</string>
+    <string name="interrupted_discard">Descartar</string>
     <string name="resume_hint">Conte as folhas desta etapa que saíram certas. A impressão continua da próxima.</string>
     <string name="good_sheets">Folhas certas</string>
     <string name="resume">Tentar de novo</string>

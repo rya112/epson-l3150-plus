@@ -23,6 +23,8 @@ import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class PrintEngineTest {
@@ -39,7 +41,13 @@ class PrintEngineTest {
         override fun keepAwake(): Closeable { awake.incrementAndGet(); return Closeable { awake.decrementAndGet() } }
     }
     private var openStatus: (PrinterTarget) -> StatusSource? = { null }
-    private val engine = PrintEngine({ t, c, a -> connect(t, c, a) }, { render }, host, { openStatus(it) }, statusIntervalMs = 5)
+    private val store = object : JobStore {
+        @Volatile var saved: Pair<JobRequest, JobPosition>? = null
+        override fun save(job: JobRequest, position: JobPosition) { saved = job to position }
+        override fun clear() { saved = null }
+    }
+    private var engine = newEngine()
+    private fun newEngine() = PrintEngine({ t, c, a -> connect(t, c, a) }, { render }, host, { openStatus(it) }, store, statusIntervalMs = 5)
 
     /** What the printer says from now on. */
     @Volatile private var status: PrinterStatus? = PrinterStatus.BUSY
@@ -236,6 +244,110 @@ class PrintEngineTest {
         openStatus = { throw IOException("no network") }
         engine.continueJob()
         assertEquals(Output.UNKNOWN, await<PrintState.Finished>().output)
+    }
+
+    /** A new engine with what was saved stands for the app being opened again. */
+    private fun reopen() {
+        val (job, position) = assertNotNull(store.saved)
+        engine = newEngine()
+        printed.clear()
+        engine.restore(job, position)
+    }
+
+    /** Hands over [sides] sides and then blocks, as if the process ended there. */
+    private fun stopAfter(sides: Int, command: () -> Unit) {
+        val stuck = CountDownLatch(1)
+        val normal = render
+        val seen = mutableSetOf<Int?>()
+        render = SideRenderer { side, width, top, rows, pixels ->
+            if (seen.add(side.slots.first()) && seen.size > sides) {
+                stuck.countDown()
+                Thread.sleep(Long.MAX_VALUE)
+            }
+            pixels.fill(-1)
+        }
+        command()
+        assertTrue(stuck.await(10, TimeUnit.SECONDS))
+        render = normal
+    }
+
+    @Test
+    fun goesOnWithTheFrontsAfterTheProcessEnds() {
+        stopAfter(2) { start(6) }
+        reopen()
+        val stopped = await<PrintState.Stopped>()
+        assertEquals(Problem.CLOSED, stopped.problem)
+        assertEquals(2, stopped.sent)
+        assertEquals(emptyList(), printed)
+        engine.resume(1)
+        await<PrintState.WaitingForPaper>()
+        assertEquals(listOf<Int?>(2, 4), printed)
+        engine.continueJob()
+        await<PrintState.Finished>()
+        assertEquals(listOf<Int?>(2, 4, 1, 3, 5), printed)
+    }
+
+    @Test
+    fun goesOnWaitingForThePaperAfterTheProcessEnds() {
+        start()
+        await<PrintState.WaitingForPaper>()
+        val before = activations.get()
+        reopen()
+        await<PrintState.WaitingForPaper>()
+        assertEquals(emptyList(), printed)
+        assertEquals(before + 1, activations.get())
+        engine.continueJob()
+        await<PrintState.Finished>()
+        assertEquals(listOf<Int?>(1, 3), printed)
+    }
+
+    @Test
+    fun goesOnWithTheBacksAfterTheProcessEnds() {
+        start(6)
+        await<PrintState.WaitingForPaper>()
+        stopAfter(1) { engine.continueJob() }
+        reopen()
+        val stopped = await<PrintState.Stopped>()
+        assertTrue(stopped.pass.isBackPass)
+        assertEquals(1, stopped.sent)
+        assertEquals(emptyList(), printed)
+        engine.resume(1)
+        await<PrintState.Finished>()
+        assertEquals(listOf<Int?>(3, 5), printed)
+    }
+
+    @Test
+    fun aReportedProblemIsRemembered() {
+        start()
+        await<PrintState.WaitingForPaper>()
+        engine.reportProblem()
+        reopen()
+        assertEquals(2, await<PrintState.Stopped>().sent)
+    }
+
+    @Test
+    fun thePassIsSavedBeforeConnecting() {
+        start()
+        await<PrintState.WaitingForPaper>()
+        var position: JobPosition? = null
+        connect = { _, _, _ -> position = store.saved?.second; FakeSession() }
+        engine.continueJob()
+        await<PrintState.Finished>()
+        assertEquals(JobPosition(pass = 1, sent = 0), position)
+    }
+
+    @Test
+    fun nothingIsLeftOfAJobThatEnded() {
+        start()
+        await<PrintState.WaitingForPaper>()
+        engine.continueJob()
+        await<PrintState.Finished>()
+        assertNull(store.saved)
+        engine.dismiss()
+        start()
+        await<PrintState.WaitingForPaper>()
+        engine.dismiss()
+        assertNull(store.saved)
     }
 
     @Test

@@ -32,6 +32,7 @@ import io.github.rya112.l3150plus.printer.JobRequest
 import io.github.rya112.l3150plus.printer.PrintState
 import io.github.rya112.l3150plus.printer.PrinterDiscovery
 import io.github.rya112.l3150plus.printer.PrinterTarget
+import io.github.rya112.l3150plus.printer.SavedJob
 import io.github.rya112.l3150plus.printer.UsbInspector
 import io.github.rya112.l3150plus.printer.UsbStatus
 import io.github.rya112.l3150plus.printer.WifiDoctor
@@ -71,6 +72,9 @@ data class UiState(
     val showHelp: Boolean = false,
     val checking: Boolean = false,
     val wifiReport: WifiReport? = null,
+    /** Left open when the app was closed. The user has to continue or discard it. */
+    val interrupted: SavedJob? = null,
+    val restoring: Boolean = false,
 ) {
     val canPrint: Boolean get() = passes.isNotEmpty() && printer != null
 }
@@ -100,8 +104,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     init {
         engine.onAddressChanged = { savePrinter(it) }
-        // Copies belonging to a running job must stay.
-        if (engine.state.value is PrintState.Idle) DocumentLoader.clear(app)
+        // Copies belonging to a running job must stay, and so must those of one that can go on.
+        if (engine.state.value is PrintState.Idle) {
+            val saved = app.savedJob.load()
+            if (saved == null) app.savedJob.clear()
+            DocumentLoader.clear(app, keep = saved?.files.orEmpty())
+            mutableState.update { it.copy(interrupted = saved) }
+        }
         val usbEvents = IntentFilter(UsbManager.ACTION_USB_DEVICE_ATTACHED).apply {
             addAction(UsbManager.ACTION_USB_DEVICE_DETACHED)
         }
@@ -112,7 +121,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun open(uris: List<Uri>) {
         if (uris.isEmpty()) return
         // A finished job has nothing left to ask, so a newly shared file may take its place.
-        if (engine.state.value is PrintState.Finished) engine.dismiss()
+        if (engine.state.value is PrintState.Finished) dismiss()
         if (engine.state.value !is PrintState.Idle) return
         mutableState.update { it.copy(loading = true, loadFailed = false) }
         viewModelScope.launch {
@@ -230,7 +239,44 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun resume(goodSides: Int) = engine.resume(goodSides)
     fun cancel() = engine.cancel()
     fun reportProblem() = engine.reportProblem()
-    fun dismiss() = engine.dismiss()
+
+    fun dismiss() {
+        val printed = engine.job?.document
+        engine.dismiss()
+        // A job may be older than this object. Then nothing else would close its document.
+        if (engine.job == null && printed != null && printed !== document) {
+            viewModelScope.launch(Dispatchers.IO) { printed.close() }
+        }
+    }
+
+    /** Opens the interrupted job again. Printing only goes on after the user's next answer. */
+    fun continueInterrupted() {
+        val saved = state.value.interrupted ?: return
+        val target = state.value.printer ?: return
+        if (state.value.restoring) return
+        mutableState.update { it.copy(restoring = true, loadFailed = false) }
+        viewModelScope.launch {
+            val opened = withContext(Dispatchers.IO) {
+                runCatching { DocumentLoader.open(saved.name, saved.files) }
+                    .onFailure { Log.w("L3150Plus", "Could not open the interrupted job", it) }
+                    .getOrNull()
+            }
+            if (opened == null) {
+                discardInterrupted()
+                mutableState.update { it.copy(loadFailed = true) }
+                return@launch
+            }
+            engine.restore(JobRequest(opened, saved.settings, saved.passes, saved.flip, target), saved.position)
+            mutableState.update { it.copy(interrupted = null, restoring = false) }
+        }
+    }
+
+    fun discardInterrupted() {
+        val saved = state.value.interrupted ?: return
+        app.savedJob.clear()
+        mutableState.update { it.copy(interrupted = null, restoring = false) }
+        viewModelScope.launch(Dispatchers.IO) { saved.files.forEach { it.delete() } }
+    }
 
     fun showPrinter(show: Boolean) {
         mutableState.update { it.copy(showPrinter = show) }
