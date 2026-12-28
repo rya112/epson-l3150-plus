@@ -32,6 +32,9 @@ interface DocumentSource : Closeable {
 
     /** Photos may have their edges cut. In other documents that could hide text. */
     val isPhotos: Boolean get() = false
+
+    /** The private copies behind this document. Empty when it is drawn by the app. */
+    val files: List<File> get() = emptyList()
     fun size(page: Int): PageSize
 
     /** Paints [page] on [target], mapping page units through [matrix] and staying inside [clip]. */
@@ -54,6 +57,7 @@ class PdfDocument(override val name: String, private val file: File) : DocumentS
     private var openPage: PdfRenderer.Page? = null
 
     override val pageCount: Int = renderer.pageCount
+    override val files: List<File> get() = listOf(file)
 
     @Synchronized
     override fun size(page: Int): PageSize = sizes[page]
@@ -87,7 +91,7 @@ class PdfDocument(override val name: String, private val file: File) : DocumentS
     }
 }
 
-class ImagesDocument(override val name: String, private val files: List<File>) : DocumentSource {
+class ImagesDocument(override val name: String, override val files: List<File>) : DocumentSource {
     private val sizes = files.map { file ->
         var size = PageSize(1.0, 1.0)
         // Decoding a tiny version checks the file and tells its size after EXIF rotation.
@@ -188,7 +192,7 @@ object DocumentLoader {
         if (uris.isEmpty() || uris.any { it.scheme != ContentResolver.SCHEME_CONTENT }) throw UnsupportedDocumentException()
         val resolver = context.contentResolver
         val name = displayName(resolver, uris.first()) ?: "document"
-        val folder = File(context.cacheDir, "documents").apply { mkdirs() }
+        val folder = folder(context).apply { mkdirs() }
         val files = mutableListOf<File>()
         var budget = MAX_BYTES
         try {
@@ -197,16 +201,21 @@ object DocumentLoader {
                 val input = resolver.openInputStream(uri) ?: throw UnsupportedDocumentException()
                 budget -= input.use { copy(it, file, budget) }
             }
-            val pdfs = files.count(::isPdf)
-            return when {
-                pdfs == 0 -> ImagesDocument(name, files)
-                files.size == 1 -> PdfDocument(name, files.first())
-                // Printing only the first of several PDFs would silently leave the others out.
-                else -> throw UnsupportedDocumentException()
-            }
+            return open(name, files)
         } catch (e: Exception) {
             files.forEach { it.delete() }
             throw e
+        }
+    }
+
+    /** Opens private copies made before. */
+    fun open(name: String, files: List<File>): DocumentSource {
+        val pdfs = files.count(::isPdf)
+        return when {
+            pdfs == 0 -> ImagesDocument(name, files)
+            files.size == 1 -> PdfDocument(name, files.first())
+            // Printing only the first of several PDFs would silently leave the others out.
+            else -> throw UnsupportedDocumentException()
         }
     }
 
@@ -225,10 +234,15 @@ object DocumentLoader {
         }
     }
 
-    /** Removes copies left behind by a previous run. */
-    fun clear(context: Context) {
+    /** Removes copies left behind by a previous run, except the ones in [keep]. */
+    fun clear(context: Context, keep: List<File> = emptyList()) {
+        folder(context).listFiles()?.forEach { if (it !in keep) it.delete() }
+        // Used up to version 0.5.1.
         File(context.cacheDir, "documents").deleteRecursively()
     }
+
+    /** Not the cache, which Android may empty while a job waits to be continued. */
+    private fun folder(context: Context) = File(context.noBackupFilesDir, "documents")
 
     private fun isPdf(file: File): Boolean {
         val head = ByteArray(1024)

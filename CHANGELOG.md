@@ -2,6 +2,10 @@
 
 [Português](CHANGELOG.pt-BR.md)
 
+## 0.6.0
+
+- A job interrupted because the app was closed can be continued when the app opens again, for up to 24 hours
+
 ## 0.5.1
 
 - Paper size, quality, shades of gray, slow printing and the way photos fit are remembered

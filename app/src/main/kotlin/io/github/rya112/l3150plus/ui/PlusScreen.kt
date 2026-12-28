@@ -17,11 +17,13 @@ fun PlusScreen(model: MainViewModel) {
     val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { model.open(it) }
     val pickPdf = { pdfPicker.launch(arrayOf("application/pdf")) }
     val pickImages = { imagePicker.launch(arrayOf("image/*")) }
+    val interrupted = state.interrupted
 
     when {
         // Help may cover a job that stopped, but never one that is printing.
         state.showHelp && printing !is PrintState.Printing -> HelpScreen(state, model)
         printing !is PrintState.Idle -> ProgressScreen(printing, model)
+        interrupted != null -> InterruptedScreen(interrupted, state.restoring, model)
         state.showPrinter -> PrinterScreen(state, model)
         state.documentName == null -> StartScreen(state, model, pickPdf, pickImages)
         else -> SetupScreen(state, model)

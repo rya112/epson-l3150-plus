@@ -29,7 +29,7 @@ Baixe o APK da [versão mais recente](https://github.com/rya112/epson-l3150-plus
 - Impressão padrão, alta e lenta (em um só sentido), vários tipos e tamanhos de papel
 - Prévia de cada lado antes de imprimir
 - Por Wi-Fi, avisa quando a impressora está sem papel e quando ela terminou
-- Continua da folha certa depois de um atolamento ou queda de conexão
+- Continua da folha certa depois de um atolamento, de uma queda de conexão ou de o Android fechar o app
 - Seção de ajuda que verifica a conexão e guia a solução, inclusive quando a senha do Wi-Fi mudou
 - Português do Brasil e inglês
 
@@ -52,7 +52,7 @@ Um app não corrige sinal fraco. A L3150 só usa Wi-Fi de 2,4 GHz.
 
 - Só são aceitos endereços de rede privada. O Android exige a permissão `INTERNET` para abrir qualquer conexão de rede, inclusive local.
 - Não há coleta de dados nem servidor.
-- Os documentos são copiados para o armazenamento privado e apagados ao fechar, ou na próxima abertura do app.
+- Os documentos são copiados para o armazenamento privado e apagados ao fechar, ou na próxima abertura do app. A cópia de uma impressão interrompida é mantida para você poder continuar. Ela é apagada quando a impressão termina ou é descartada, ou na primeira abertura do app depois de 24 horas.
 - Os dados trafegam sem criptografia na rede local, como em qualquer impressora na porta 9100. Evite redes não confiáveis.
 
 ## Compilação

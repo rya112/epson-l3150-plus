@@ -101,6 +101,12 @@
     <string name="problem_usb_missing">No Epson printer was found on the USB port. Check the cable and the OTG adapter.</string>
     <string name="problem_usb_denied">Android needs your permission to use the USB printer.</string>
     <string name="problem_document">A page of this document could not be prepared.</string>
+    <string name="problem_closed">The app was closed in the middle of the job. The printer may have finished the pages it already received.</string>
+    <string name="interrupted_title">Continue the last print?</string>
+    <string name="interrupted_text">The app was closed before “%1$s” was finished. Nothing is printed until you confirm which sheets came out.</string>
+    <string name="interrupted_hint">Leave the paper as it is until the next screen. If you discard the job, the app\'s copy of the document is deleted.</string>
+    <string name="interrupted_continue">Continue</string>
+    <string name="interrupted_discard">Discard</string>
     <string name="resume_hint">Count the sheets of this pass that came out right. Printing continues from the next one.</string>
     <string name="good_sheets">Good sheets</string>
     <string name="resume">Try again</string>

@@ -31,7 +31,12 @@ class JobRequest(
     val target: PrinterTarget,
 )
 
-enum class Problem { REPORTED, CANCELLED, UNREACHABLE, INTERRUPTED, NOT_LOCAL, USB_MISSING, USB_DENIED, DOCUMENT }
+enum class Problem {
+    REPORTED, CANCELLED, UNREACHABLE, INTERRUPTED, NOT_LOCAL, USB_MISSING, USB_DENIED, DOCUMENT,
+
+    /** The process ended in the middle of the pass. */
+    CLOSED,
+}
 
 /** Where the sheets of a pass are, as far as the printer tells. */
 enum class Output {
@@ -94,6 +99,7 @@ class PrintEngine(
     private val host: JobHost,
     /** Null for printers whose status cannot be read. */
     private val openStatus: (PrinterTarget) -> StatusSource? = { null },
+    private val store: JobStore,
     private val statusIntervalMs: Long = 2_000,
     dispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) {
@@ -125,6 +131,26 @@ class PrintEngine(
         host.onJobActive()
     }
 
+    /**
+     * Opens a job left by a process that ended. Nothing is sent: the user first says what came
+     * out, as after any other stop.
+     */
+    fun restore(request: JobRequest, position: JobPosition) {
+        if (state.value !is PrintState.Idle) return
+        val pass = request.passes.getOrNull(position.pass) ?: return
+        val next = request.passes.getOrNull(position.pass + 1)
+        job = request
+        target = request.target
+        passIndex = position.pass
+        if (position.waiting && next != null) {
+            mutableState.value = PrintState.WaitingForPaper(pass, next)
+            watch(request.target)
+        } else {
+            mutableState.value = PrintState.Stopped(pass, position.sent.coerceIn(0, pass.sides.size), Problem.CLOSED)
+        }
+        host.onJobActive()
+    }
+
     /** Prints the next pass, once the user has put the paper back. */
     fun continueJob() {
         if (state.value is PrintState.WaitingForPaper) run(passIndex + 1, 0)
@@ -146,6 +172,7 @@ class PrintEngine(
             else -> return
         }
         stopWatching()
+        savePosition(printed.sides.size)
         mutableState.value = PrintState.Stopped(printed, printed.sides.size, Problem.REPORTED)
     }
 
@@ -165,6 +192,7 @@ class PrintEngine(
     fun dismiss() {
         if (state.value is PrintState.Printing) return
         stopWatching()
+        store.clear()
         mutableState.value = PrintState.Idle
         job = null
     }
@@ -184,6 +212,8 @@ class PrintEngine(
         var sent = skip
         var connected = false
         try {
+            // Before any data leaves, so that a pass is never taken as not started.
+            savePosition(skip)
             val opened = connect(target ?: request.target, { cancelled }) {
                 target = it
                 onAddressChanged(it)
@@ -202,6 +232,7 @@ class PrintEngine(
                     isCancelled = { cancelled },
                     onSideSent = { count ->
                         sent = skip + count
+                        savePosition(sent)
                         mutableState.value = PrintState.Printing(pass, sent, connecting = false, output)
                     },
                 )
@@ -227,7 +258,13 @@ class PrintEngine(
     private fun finishPass() {
         val passes = job?.passes ?: return
         val next = passes.getOrNull(passIndex + 1)
+        // Saved before it is shown: from then on the main thread may change it.
+        if (next == null) store.clear() else savePosition(passes[passIndex].sides.size, waiting = true)
         mutableState.value = if (next == null) PrintState.Finished(passes[passIndex], output) else PrintState.WaitingForPaper(passes[passIndex], next, output)
+    }
+
+    private fun savePosition(sent: Int, waiting: Boolean = false) {
+        job?.let { store.save(it, JobPosition(passIndex, sent, waiting)) }
     }
 
     /**

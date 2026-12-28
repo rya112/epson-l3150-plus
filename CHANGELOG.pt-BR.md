@@ -2,6 +2,10 @@
 
 [English](CHANGELOG.md)
 
+## 0.6.0
+
+- Uma impressão interrompida porque o app foi fechado pode ser continuada ao abrir o app de novo, por até 24 horas
+
 ## 0.5.1
 
 - O app lembra o tamanho do papel, a qualidade, os tons de cinza, a impressão lenta e o ajuste das fotos
