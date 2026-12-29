@@ -64,10 +64,19 @@ Pela RFC 2790, um atolamento liga o bit `04` do segundo valor e uma tampa aberta
 
 É comum perder respostas durante a impressão. A impressora fecha a conexão na porta 9100 quando termina de ler o trabalho inteiro.
 
+### USB
+
+Dois pedidos da classe USB de impressoras, confirmados em uma L3150 real:
+
+| Pedido | Resultado |
+| --- | --- |
+| `GET_PORT_STATUS` | `18` com papel, `30` sem papel. Não informa se a impressora está imprimindo |
+| `SOFT_RESET` | A impressora descarta o trabalho que estava recebendo. Enviado quando ela não recebe o fim de um trabalho cancelado, como na falta de papel. O trabalho seguinte foi aceito sem religar a impressora |
+
 ## Não confirmado
 
 - **Brilho e contraste** além de -50 a 50, e em papel fotográfico.
-- **Encerrar um trabalho antes do fim** por USB, ou com mais páginas pela frente.
+- **Encerrar um trabalho antes do fim** por Wi-Fi quando a impressora não tem espaço para receber o fim. No único teste sem papel, ela recebeu o fim, imprimiu o que tinha depois de receber papel e ficou livre.
 - **Atolamento e tampa aberta** no estado.
 - **Comandos de manutenção** por USB.
 - **Rascunho em papel comum:** o valor 0 só apareceu com papel fotográfico.
