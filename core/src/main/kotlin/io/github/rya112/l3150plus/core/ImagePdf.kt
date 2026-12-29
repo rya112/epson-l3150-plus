@@ -27,10 +27,13 @@ class JpegInfo(val width: Int, val height: Int, val components: Int) {
     }
 }
 
+/** [turns] counts quarter turns to the right. [jpeg] is only read when its page is written. */
+class PdfPage(val dpi: Int, val turns: Int = 0, val jpeg: () -> ByteArray)
+
 /** Puts JPEG images in a PDF, one per page, without compressing them again. */
 object ImagePdf {
-    fun write(images: List<ByteArray>, dpi: Int, output: OutputStream) {
-        require(images.isNotEmpty() && dpi > 0)
+    fun write(pages: List<PdfPage>, output: OutputStream) {
+        require(pages.isNotEmpty())
         var position = 0L
         val offsets = mutableListOf<Long>()
         fun put(bytes: ByteArray) {
@@ -49,14 +52,15 @@ object ImagePdf {
         startObject()
         put("<< /Type /Catalog /Pages 2 0 R >>\nendobj\n")
         startObject()
-        put("<< /Type /Pages /Count ${images.size} /Kids [${images.indices.joinToString(" ") { "${pageObject(it)} 0 R" }}] >>\nendobj\n")
-        images.forEachIndexed { index, image ->
+        put("<< /Type /Pages /Count ${pages.size} /Kids [${pages.indices.joinToString(" ") { "${pageObject(it)} 0 R" }}] >>\nendobj\n")
+        pages.forEachIndexed { index, source ->
+            val image = source.jpeg()
             val info = requireNotNull(JpegInfo.read(image)) { "Not a JPEG" }
             val page = pageObject(index)
-            val width = points(info.width, dpi)
-            val height = points(info.height, dpi)
+            val width = points(info.width, source.dpi)
+            val height = points(info.height, source.dpi)
             startObject()
-            put("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 $width $height] /Contents ${page + 1} 0 R ")
+            put("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 $width $height] /Rotate ${source.turns.mod(4) * 90} /Contents ${page + 1} 0 R ")
             put("/Resources << /XObject << /Scan ${page + 2} 0 R >> >> >>\nendobj\n")
             val content = "q $width 0 0 $height 0 0 cm /Scan Do Q"
             startObject()

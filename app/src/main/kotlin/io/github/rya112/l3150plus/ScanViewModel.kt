@@ -7,6 +7,7 @@ import android.graphics.ImageDecoder
 import android.net.Uri
 import android.util.Log
 import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import io.github.rya112.l3150plus.core.PrintCancelledException
 import io.github.rya112.l3150plus.core.ScanRefusedException
@@ -16,18 +17,22 @@ import io.github.rya112.l3150plus.printer.PrinterTarget
 import io.github.rya112.l3150plus.scan.NoScannerException
 import io.github.rya112.l3150plus.scan.ScanFiles
 import io.github.rya112.l3150plus.scan.ScanFormat
+import io.github.rya112.l3150plus.scan.ScanPage
+import io.github.rya112.l3150plus.scan.ScanStore
 import io.github.rya112.l3150plus.scan.ScanTask
-import io.github.rya112.l3150plus.scan.ScannedPage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import java.nio.ByteBuffer
+import java.io.File
+import java.io.IOException
 
-enum class ScanProblem { NO_PRINTER, BUSY, REFUSED, CONNECTION }
+enum class ScanProblem { NO_PRINTER, BUSY, REFUSED, CONNECTION, STORAGE }
 
 enum class ScanStage { READY, SCANNING, CANCELLING }
 
@@ -37,59 +42,83 @@ data class ScanUiState(
     val stage: ScanStage = ScanStage.READY,
     val receivedKb: Int = 0,
     val problem: ScanProblem? = null,
-    /** The scanned page, made smaller for the screen. */
+    val pages: List<ScanPage> = emptyList(),
+    /** Position in [pages] of the page on the screen. */
+    val shown: Int = 0,
     val preview: Bitmap? = null,
     val format: ScanFormat = ScanFormat.PDF,
-    /** Saved or handed to another app, so that leaving loses nothing. */
-    val kept: Boolean = false,
     val saved: Boolean = false,
     val exportFailed: Boolean = false,
-)
+) {
+    val page: ScanPage? get() = pages.getOrNull(shown)
+}
 
-class ScanViewModel(application: Application) : AndroidViewModel(application) {
+class ScanViewModel(application: Application, private val memory: SavedStateHandle) : AndroidViewModel(application) {
     private val app = application as PlusApp
+
+    /** Not the cache, which Android may empty while the user is still scanning. */
+    private val store = ScanStore(File(app.noBackupFilesDir, "scans"))
+
+    /** One change of the files at a time, in the order the user asked for them. */
+    private val files = Mutex()
     private val mutableState = MutableStateFlow(ScanUiState())
     val state: StateFlow<ScanUiState> = mutableState.asStateFlow()
 
-    private var page: ScannedPage? = null
     private var task: ScanTask? = null
 
     init {
         ScanFiles.clear(app)
+        val left = store.restore(System.currentTimeMillis(), MAX_AGE_MS)
+        if (left.isNotEmpty()) {
+            mutableState.update { it.copy(open = true, pages = left, shown = memory[SHOWN] ?: 0) }
+            change { }
+        }
     }
 
     fun open() = mutableState.update { it.copy(open = true) }
 
-    /** Leaves the screen and forgets the page. */
+    /** Makes room for a document sent by another app. The pages stay for later. */
+    fun hide() {
+        if (state.value.stage == ScanStage.READY) mutableState.update { it.copy(open = false) }
+    }
+
+    /** Leaves the screen and deletes the pages. */
     fun close() {
         if (state.value.stage != ScanStage.READY) return
-        page = null
-        mutableState.value = ScanUiState(settings = state.value.settings, format = state.value.format)
+        mutableState.update { it.copy(open = false, pages = emptyList(), preview = null, problem = null, saved = false, exportFailed = false) }
+        change { store.clear() }
     }
 
     fun setSettings(settings: ScanSettings) = mutableState.update { it.copy(settings = settings) }
     fun setFormat(format: ScanFormat) = mutableState.update { it.copy(format = format, saved = false, exportFailed = false) }
 
-    /** The page shown stays until a new one takes its place. */
-    fun scan() {
+    fun show(position: Int) = change { mutableState.update { it.copy(shown = position) } }
+
+    fun turn(page: ScanPage) = change { store.turn(page.order) }
+    fun remove(page: ScanPage) = change { store.remove(page.order) }
+
+    /** Adds a page, or puts it in the place of [replaced], which stays when the scan fails. */
+    fun scan(replaced: ScanPage? = null) {
         if (state.value.stage != ScanStage.READY) return
         val settings = state.value.settings
         val current = ScanTask(app, app.printLog).also { task = it }
         mutableState.update { it.copy(stage = ScanStage.SCANNING, receivedKb = 0, problem = null, saved = false, exportFailed = false) }
         viewModelScope.launch {
-            val result = withContext(Dispatchers.IO) {
+            val scanned = withContext(Dispatchers.IO) {
                 runCatching {
                     val jpeg = current.run(app.preferences.lastWifi, settings, ::printerMoved) { bytes ->
                         val kb = bytes / 1024
                         if (kb != state.value.receivedKb) mutableState.update { it.copy(receivedKb = kb) }
                     }
-                    ScannedPage(jpeg, settings.dpi) to preview(jpeg)
+                    jpeg.also(ScanFiles::check)
                 }
             }
             task = null
-            result.onSuccess { (scanned, preview) ->
-                page = scanned
-                mutableState.update { it.copy(stage = ScanStage.READY, preview = preview, kept = false) }
+            scanned.onSuccess { jpeg ->
+                val stored = update(showLast = replaced == null) {
+                    if (replaced == null) store.add(jpeg, settings.dpi) else store.replace(replaced.order, jpeg, settings.dpi)
+                }
+                mutableState.update { it.copy(stage = ScanStage.READY, problem = if (stored) null else ScanProblem.STORAGE) }
             }.onFailure { failure ->
                 Log.w("L3150Plus", "Scan failed", failure)
                 mutableState.update { it.copy(stage = ScanStage.READY, problem = problem(failure)) }
@@ -107,34 +136,60 @@ class ScanViewModel(application: Application) : AndroidViewModel(application) {
     /** [target] was just created by the user, or is null if they changed their mind. */
     fun save(target: Uri?, format: ScanFormat) {
         if (target == null) return
-        val scanned = page
         viewModelScope.launch {
-            val done = withContext(Dispatchers.IO) {
-                // Android may have closed the app while the user chose the place.
-                if (scanned == null) ScanFiles.discard(app, target)
-                scanned != null && runCatching { ScanFiles.save(app, scanned, format, target) }
-                    .onFailure { Log.w("L3150Plus", "Could not save the scan", it) }.isSuccess
-            }
-            mutableState.update { it.copy(saved = done, kept = it.kept || done, exportFailed = !done) }
+            val done = export(format) { pages ->
+                if (pages.isEmpty()) ScanFiles.discard(app, target) else ScanFiles.save(app, pages, format, target)
+            } != null
+            mutableState.update { it.copy(saved = done, exportFailed = !done) }
         }
     }
 
     fun share(name: String, start: (Intent) -> Unit) {
-        val scanned = page ?: return
         val format = state.value.format
         viewModelScope.launch {
-            val intent = withContext(Dispatchers.IO) {
-                runCatching { ScanFiles.share(app, scanned, format, name) }
-                    .onFailure { Log.w("L3150Plus", "Could not share the scan", it) }.getOrNull()
-            }
-            mutableState.update { it.copy(saved = false, kept = it.kept || intent != null, exportFailed = intent == null) }
+            val intent = export(format) { pages -> ScanFiles.share(app, pages, format, name) }
+            mutableState.update { it.copy(saved = false, exportFailed = intent == null) }
             if (intent != null) start(intent)
         }
+    }
+
+    /** A PDF takes every page, a JPEG only the one shown. Null when it failed. */
+    private suspend fun <T : Any> export(format: ScanFormat, write: (List<ScanPage>) -> T): T? {
+        var result: T? = null
+        update {
+            val shown = state.value.page?.order
+            val all = store.pages()
+            val pages = if (format == ScanFormat.PDF) all else all.filter { it.order == shown }
+            val written = write(pages)
+            if (pages.isEmpty()) throw IOException("There is no page")
+            // A JPEG of one page does not keep the others, nor the document they make.
+            if (pages.size == all.size) store.keepAll()
+            result = written
+        }
+        return result
     }
 
     override fun onCleared() {
         val current = task ?: return
         Thread(current::cancel).start()
+    }
+
+    private fun change(action: () -> Unit) {
+        mutableState.update { it.copy(saved = false, exportFailed = false) }
+        viewModelScope.launch { update(action = action) }
+    }
+
+    /** Runs [action] on the files, and then shows what they hold. False when it failed. */
+    private suspend fun update(showLast: Boolean = false, action: () -> Unit): Boolean = files.withLock {
+        withContext(Dispatchers.IO) {
+            val done = runCatching(action).onFailure { Log.w("L3150Plus", "Could not change the scanned pages", it) }.isSuccess
+            val pages = store.pages()
+            val shown = (if (showLast && done) pages.lastIndex else state.value.shown).coerceIn(0, maxOf(0, pages.lastIndex))
+            val preview = pages.getOrNull(shown)?.let { page -> runCatching { ScanFiles.preview(page) }.getOrNull() }
+            memory[SHOWN] = shown
+            mutableState.update { it.copy(pages = pages, shown = shown, preview = preview) }
+            done
+        }
     }
 
     /** Only when the app prints over Wi-Fi: a chosen USB cable must stay chosen. */
@@ -150,13 +205,8 @@ class ScanViewModel(application: Application) : AndroidViewModel(application) {
         else -> ScanProblem.CONNECTION
     }
 
-    /** Decoding it also proves that the page can be opened. */
-    private fun preview(jpeg: ByteArray): Bitmap =
-        ImageDecoder.decodeBitmap(ImageDecoder.createSource(ByteBuffer.wrap(jpeg))) { decoder, info, _ ->
-            decoder.setTargetSampleSize(maxOf(1, maxOf(info.size.width, info.size.height) / PREVIEW_SIDE))
-        }
-
     private companion object {
-        const val PREVIEW_SIDE = 1_600
+        const val SHOWN = "shown"
+        const val MAX_AGE_MS = 24 * 60 * 60 * 1000L
     }
 }

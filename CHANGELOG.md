@@ -2,6 +2,10 @@
 
 [Português](CHANGELOG.pt-BR.md)
 
+## 0.12.0
+
+- Several scanned pages in one PDF. Pages can be turned, scanned again or removed, and come back if the app is closed
+
 ## 0.11.0
 
 - Scanning over Wi-Fi: one page from the glass, in color or shades of gray, at 300 or 100 dpi, saved or shared as PDF or JPEG
