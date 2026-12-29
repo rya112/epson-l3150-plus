@@ -2,6 +2,10 @@
 
 [Português](CHANGELOG.pt-BR.md)
 
+## 0.11.0
+
+- Scanning over Wi-Fi: one page from the glass, in color or shades of gray, at 300 or 100 dpi, saved or shared as PDF or JPEG
+
 ## 0.10.0
 
 - Over USB, the app tells when the printer is out of paper or reports an error

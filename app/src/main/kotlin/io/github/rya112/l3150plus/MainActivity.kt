@@ -13,12 +13,13 @@ import io.github.rya112.l3150plus.ui.PlusTheme
 
 class MainActivity : ComponentActivity() {
     private val model: MainViewModel by viewModels()
+    private val scanModel: ScanViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         if (savedInstanceState == null) openShared(intent)
-        setContent { PlusTheme { PlusScreen(model) } }
+        setContent { PlusTheme { PlusScreen(model, scanModel) } }
     }
 
     override fun onResume() {

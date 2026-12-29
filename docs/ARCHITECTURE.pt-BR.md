@@ -13,6 +13,12 @@ O `core` não conhece o Android. `app` e `cli` dependem dele, nunca o contrário
 5. `PrintJob` pede faixas de 1024 linhas a um `SideRenderer`, e `EscprWriter` as codifica.
 6. Uma `PrinterSession` (Wi-Fi ou USB) transporta os bytes.
 
+## Do vidro ao arquivo
+
+1. `ScanTask` encontra a impressora no Wi-Fi e espera o scanner ficar livre.
+2. `WsScanner` inicia a digitalização e recebe um JPEG.
+3. `ScanViewModel` mantém a página na memória. `ScanFiles` salva ou compartilha, e `ImagePdf` coloca o mesmo JPEG em um PDF.
+
 ## Decisões
 
 - **O motor vive mais que as telas.** Ele pertence ao `PlusApp`, e o `PrintService` mantém o processo vivo durante um trabalho.
@@ -21,8 +27,9 @@ O `core` não conhece o Android. `app` e `cli` dependem dele, nunca o contrário
 - **Um trabalho aberto é salvo antes de cada etapa**, pelo `JobFile`, para sobreviver ao fim do processo. A posição é gravada antes de os dados saírem, e removida se não puder ser gravada: uma posição antiga faria imprimir folhas duas vezes. Quando o app abre de novo, o usuário escolhe continuar ou descartar, e o motor volta a esperar uma resposta.
 - **As páginas são pintadas em faixas**, para nunca manter uma página inteira (cerca de 48 MB) na memória.
 - **O `PrintEngine` recebe a conexão, o renderizador e os serviços do sistema**, o que permite testar sem celular nem impressora.
+- **Uma digitalização nunca é iniciada duas vezes automaticamente.** Só a conexão e a leitura do estado são repetidas.
 - **O Wi-Fi é pedido de forma explícita**, porque o Android pode preferir os dados móveis quando o Wi-Fi está sem internet.
 
 ## Limites conhecidos
 
-- O `MainViewModel` guarda o estado de todas as telas de preparação. O scanner deve ter o seu próprio.
+- O `MainViewModel` guarda o estado de todas as telas de preparação. O scanner tem o seu próprio, o `ScanViewModel`.

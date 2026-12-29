@@ -73,8 +73,29 @@ Dois pedidos da classe USB de impressoras, confirmados em uma L3150 real:
 | `GET_PORT_STATUS` | `18` com papel, `30` sem papel. Não informa se a impressora está imprimindo |
 | `SOFT_RESET` | A impressora descarta o trabalho que estava recebendo. Enviado quando ela não recebe o fim de um trabalho cancelado, como na falta de papel. O trabalho seguinte foi aceito sem religar a impressora |
 
+## Digitalização
+
+Por Wi-Fi, a L3150 digitaliza com o WS-Scan, um protocolo público da Microsoft: mensagens SOAP enviadas para `/WDP/SCAN` na porta 80. Observado em uma L3150 real com firmware 01.39.VD09P1, em digitalizações nossas.
+
+1. `GetScannerElements` com `ScannerStatus` informa se o scanner está livre (`Idle`).
+2. `CreateScanJob` inicia uma digitalização e devolve `JobId` e `JobToken`.
+3. `RetrieveImage` responde com uma mensagem em partes. Uma delas é a imagem.
+
+| Ajuste | Valores |
+| --- | --- |
+| Área | Até 8500 x 11700 milésimos de polegada, o vidro inteiro |
+| Cor | `RGB24`, `Grayscale8`, `BlackAndWhite1` |
+| Resolução | 100 ou 300 dpi |
+| Formato | `exif` (JPEG) ou `tiff-single-uncompressed` |
+
+- Para cancelar, feche a conexão do `RetrieveImage` ou envie `CancelJob`. Qualquer um dos dois liberou o scanner em cerca de 2 segundos.
+- Um trabalho cuja imagem nunca é pedida mantém o scanner ocupado por até um minuto.
+- A porta 80 costuma ignorar as primeiras tentativas de conexão.
+- O eSCL, outro protocolo comum, responde com erro.
+
 ## Não confirmado
 
+- **Digitalização** em preto e branco, em TIFF, com área menor, com brilho e contraste, por USB ou durante uma impressão.
 - **Brilho e contraste** além de -50 a 50, e em papel fotográfico.
 - **Encerrar um trabalho antes do fim** por Wi-Fi quando a impressora não tem espaço para receber o fim. No único teste sem papel, ela recebeu o fim, imprimiu o que tinha depois de receber papel e ficou livre.
 - **Atolamento e tampa aberta** no estado.

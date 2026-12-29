@@ -13,6 +13,12 @@
 5. `PrintJob` asks a `SideRenderer` for strips of 1024 rows, and `EscprWriter` encodes them.
 6. A `PrinterSession` (Wi-Fi or USB) carries the bytes.
 
+## From glass to file
+
+1. `ScanTask` finds the printer on the Wi-Fi and waits until the scanner is free.
+2. `WsScanner` starts the scan and receives a JPEG.
+3. `ScanViewModel` keeps the page in memory. `ScanFiles` saves or shares it, and `ImagePdf` puts the same JPEG in a PDF.
+
 ## Decisions
 
 - **The engine outlives the screens.** It belongs to `PlusApp`, and `PrintService` keeps the process alive during a job.
@@ -21,8 +27,9 @@
 - **An open job is saved before each step**, by `JobFile`, so that it survives the end of the process. The position is written before the data leaves, and removed if it cannot be written: an old one would print sheets twice. When the app opens again, the user chooses to continue or discard, and the engine goes back to waiting for an answer.
 - **Pages are painted in strips**, so a full page (about 48 MB) never sits in memory.
 - **`PrintEngine` receives its connection, renderer and system services**, which lets the tests run without a device or a printer.
+- **A scan is never started twice by itself.** Only connecting and reading the status are repeated.
 - **Wi-Fi is requested explicitly**, because Android may prefer mobile data when the Wi-Fi has no internet.
 
 ## Known limits
 
-- `MainViewModel` holds the state of every setup screen. The scanner should get its own.
+- `MainViewModel` holds the state of every setup screen. The scanner has its own, `ScanViewModel`.

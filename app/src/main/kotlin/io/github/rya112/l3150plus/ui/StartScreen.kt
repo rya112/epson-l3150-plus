@@ -36,7 +36,7 @@ import io.github.rya112.l3150plus.UiState
 import io.github.rya112.l3150plus.printer.PrinterTarget
 
 @Composable
-fun StartScreen(state: UiState, model: MainViewModel, pickPdf: () -> Unit, pickImages: () -> Unit) {
+fun StartScreen(state: UiState, model: MainViewModel, pickPdf: () -> Unit, pickImages: () -> Unit, scan: () -> Unit) {
     Scaffold(bottomBar = { VersionFooter(state.developer) { model.setDeveloper(true) } }) { padding ->
         Column(
             Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(24.dp),
@@ -50,6 +50,9 @@ fun StartScreen(state: UiState, model: MainViewModel, pickPdf: () -> Unit, pickI
             }
             OutlinedButton(pickImages, Modifier.fillMaxWidth().heightIn(min = 56.dp), enabled = !state.loading) {
                 Text(stringResource(R.string.pick_images))
+            }
+            OutlinedButton(scan, Modifier.fillMaxWidth().heightIn(min = 56.dp), enabled = !state.loading) {
+                Text(stringResource(R.string.scan))
             }
             if (state.loading) LinearProgressIndicator(Modifier.fillMaxWidth())
             if (state.loadFailed) {
