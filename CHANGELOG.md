@@ -2,6 +2,12 @@
 
 [Português](CHANGELOG.pt-BR.md)
 
+## 0.16.0
+
+- The first screen shows whether the printer is ready, busy, out of paper or not answering, over Wi-Fi
+- Printing, scanning and help are in one plain list
+- Help topics are grouped by what is going wrong
+
 ## 0.15.0
 
 - Simpler print setup: a larger preview, one line that sums up the job, and all the options in one place

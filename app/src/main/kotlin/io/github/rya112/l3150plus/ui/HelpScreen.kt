@@ -7,6 +7,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,8 +26,10 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -52,6 +55,8 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
@@ -86,13 +91,13 @@ fun HelpScreen(state: UiState, model: MainViewModel) {
 private fun HelpHome(state: UiState, model: MainViewModel, onNewPassword: () -> Unit, onCodes: () -> Unit, open: (Guide) -> Unit) {
     Page(stringResource(R.string.help), onBack = { model.showHelp(false) }) {
         CheckSection(state, model, onNewPassword, open)
-        Section(stringResource(R.string.help_topics)) {
-            Topic(R.string.topic_password, R.string.topic_password_summary, onNewPassword)
-            Topic(R.string.topic_codes, R.string.topic_codes_summary, onCodes)
-            listOf(Guide.DROPS, Guide.DIRECT, Guide.RESET, Guide.USB, Guide.TWO_SIDED, Guide.NOZZLES, Guide.CLEANING, Guide.ALIGNMENT, Guide.INK).forEach { guide ->
-                Topic(guide.title, guide.summary) { open(guide) }
-            }
+        Topics(R.string.help_connection) {
+            Topic(R.string.topic_password, onClick = onNewPassword)
+            Topic(R.string.topic_codes, onClick = onCodes)
+            Topics(open, Guide.DROPS, Guide.USB)
         }
+        Topics(R.string.help_result) { Topics(open, Guide.NOZZLES, Guide.ALIGNMENT, Guide.TWO_SIDED, Guide.CLEANING) }
+        Topics(R.string.help_other) { Topics(open, Guide.INK, Guide.DIRECT, Guide.RESET) }
     }
 }
 
@@ -161,12 +166,32 @@ private fun Finding(good: Boolean, text: String) {
 }
 
 @Composable
-private fun Topic(title: Int, summary: Int, onClick: () -> Unit) {
-    Surface(onClick = onClick, color = Color.Transparent) {
-        Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
-            Text(stringResource(title), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
-            Hint(stringResource(summary))
+private fun Topics(title: Int, content: @Composable ColumnScope.() -> Unit) {
+    Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainer) {
+        Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp)) {
+            Text(
+                stringResource(title), Modifier.padding(bottom = 12.dp).semantics { heading() }, style = MaterialTheme.typography.titleMedium,
+            )
+            content()
         }
+    }
+}
+
+@Composable
+private fun Topics(open: (Guide) -> Unit, vararg guides: Guide) = guides.forEach { guide -> Topic(guide.title, guide.summary) { open(guide) } }
+
+@Composable
+private fun Topic(title: Int, summary: Int? = null, onClick: () -> Unit) {
+    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+    Row(
+        Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).heightIn(min = 52.dp).padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(title), style = MaterialTheme.typography.bodyLarge)
+            if (summary != null) Hint(stringResource(summary))
+        }
+        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

@@ -22,6 +22,7 @@ import io.github.rya112.l3150plus.core.PageRange
 import io.github.rya112.l3150plus.core.Paper
 import io.github.rya112.l3150plus.core.Pass
 import io.github.rya112.l3150plus.core.PrintSettings
+import io.github.rya112.l3150plus.core.PrinterStatus
 import io.github.rya112.l3150plus.core.Sheet
 import io.github.rya112.l3150plus.core.SheetPlanner
 import io.github.rya112.l3150plus.core.Side
@@ -35,11 +36,13 @@ import io.github.rya112.l3150plus.printer.PrintState
 import io.github.rya112.l3150plus.printer.PrinterDiscovery
 import io.github.rya112.l3150plus.printer.PrinterLinks
 import io.github.rya112.l3150plus.printer.PrinterTarget
+import io.github.rya112.l3150plus.printer.Readiness
 import io.github.rya112.l3150plus.printer.SavedJob
 import io.github.rya112.l3150plus.printer.UsbInspector
 import io.github.rya112.l3150plus.printer.UsbStatus
 import io.github.rya112.l3150plus.printer.WifiDoctor
 import io.github.rya112.l3150plus.printer.WifiReport
+import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -81,6 +84,8 @@ data class UiState(
     val sheets: List<Sheet> = emptyList(),
     val passes: List<Pass> = emptyList(),
     val printer: PrinterTarget? = null,
+    /** Only kept up to date for a printer on the Wi-Fi, while the first screen is visible. */
+    val readiness: Readiness = Readiness.CHECKING,
     val found: List<PrinterTarget.Wifi> = emptyList(),
     val searching: Boolean = false,
     val usbStatus: UsbStatus = UsbStatus.NOTHING,
@@ -304,6 +309,34 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch(Dispatchers.IO) { saved.files.forEach { it.delete() } }
     }
 
+    /**
+     * Follows the printer until cancelled, for the first screen. It never uses the cable, since that
+     * would open a connection that a job may need.
+     */
+    suspend fun watchPrinter(target: PrinterTarget.Wifi) = withContext(Dispatchers.IO) {
+        val tracker = Readiness.Tracker()
+        mutableState.update { it.copy(readiness = tracker.current) }
+        fun show(status: PrinterStatus?): Readiness =
+            tracker.next(status).also { new -> if (isActive) mutableState.update { it.copy(readiness = new) } }
+        // Opened again after a silence, because the phone may have changed to another network.
+        while (isActive) {
+            try {
+                // Not logged: it would hide what matters in the print log.
+                PrinterLinks.status(app, target, log = null).use { source ->
+                    do {
+                        val status = source.read()
+                        val readiness = show(status)
+                        delay(if (status == null) RETRY_MS else WATCH_MS)
+                    } while (readiness != Readiness.SILENT)
+                }
+            } catch (e: IOException) {
+                Log.w("L3150Plus", "The status cannot be read", e)
+                show(null)
+            }
+            delay(RETRY_MS)
+        }
+    }
+
     fun showPrinter(show: Boolean) {
         mutableState.update { it.copy(showPrinter = show) }
         if (show) searchPrinters() else search?.cancel()
@@ -421,5 +454,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private companion object {
         const val SEARCH_MS = 12_000L
+        const val WATCH_MS = 10_000L
+        const val RETRY_MS = 500L
     }
 }

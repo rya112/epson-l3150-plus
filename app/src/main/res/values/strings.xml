@@ -1,16 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">L3150 Plus</string>
-    <string name="start_title">What do you want to print?</string>
     <string name="start_hint">You can also share a PDF or a photo with this app.</string>
     <string name="version">Version %1$s</string>
-    <string name="pick_pdf">Choose a PDF</string>
-    <string name="pick_images">Choose photos</string>
     <string name="load_failed">This file could not be opened. It may be damaged, protected by a password or in another format.</string>
     <string name="printer">Printer</string>
     <string name="printer_none">Choose a printer</string>
     <string name="printer_choose_hint">Needed before the first print</string>
-    <string name="printer_change_hint">Tap to change</string>
     <string name="printer_usb">USB cable</string>
     <string name="printer_wifi">Printer at %1$s</string>
     <string name="close">Close document</string>
@@ -193,7 +189,6 @@
     </plurals>
     <string name="help">Help</string>
     <string name="solve_problem">Solve a problem</string>
-    <string name="help_topics">What is happening?</string>
     <string name="check_title">Check the Wi-Fi connection</string>
     <string name="check_hint">The app looks for the printer on your network and suggests what to do. Nothing is printed.</string>
     <string name="check_start">Check now</string>
@@ -213,7 +208,6 @@
     <string name="use_wifi_printer">Use the printer on Wi-Fi</string>
     <string name="already_in_use">The app is already using it at %1$s.</string>
     <string name="topic_password">I changed the password or the router</string>
-    <string name="topic_password_summary">The printer keeps the old password and has to be connected again</string>
     <string name="wps_question">Does your router have WPS?</string>
     <string name="wps_question_text">It is usually a button on the back or side of the router. Some routers offer it only in their app or settings page.</string>
     <string name="wps_yes">Yes, it does</string>
@@ -228,18 +222,15 @@
     <string name="light_wifi">Wi-Fi light</string>
     <string name="light_direct">Wi-Fi Direct light</string>
     <string name="guide_wps">Connect with the WPS button</string>
-    <string name="guide_wps_summary">No password to type</string>
     <string name="wps_1">Turn the printer on and keep it near the router. The router must offer a 2.4 GHz network with WPA2 security.</string>
     <string name="wps_2">Press the WPS button on the router. You have 2 minutes for the next step.</string>
     <string name="wps_3">Hold the Wi-Fi button on the printer for about 5 seconds, until the two lights flash in turns.</string>
     <string name="wps_4">Wait for the Wi-Fi light to stay green. If the lights keep flashing, press the Wi-Fi button once to clear the error and start again.</string>
     <string name="guide_no_wps">Connect without WPS</string>
-    <string name="guide_no_wps_summary">Three ways, from the simplest</string>
     <string name="no_wps_1">Simplest: set the router back to the previous name and password. The printer still remembers them and connects by itself.</string>
     <string name="no_wps_2">If the new password has to stay, look for a WPS option in the router app or settings page. It works like the button.</string>
     <string name="no_wps_3">Without WPS, use the Epson installer on a computer, or the Epson Smart Panel app, to give the printer the new password. Then come back and check.</string>
     <string name="guide_drops">The Wi-Fi drops or is slow</string>
-    <string name="guide_drops_summary">It works sometimes, or stopped without any change</string>
     <string name="drops_1">Turn the printer off, wait 30 seconds and turn it on again.</string>
     <string name="drops_2">Check that the phone is not on a guest network. If the router has separate names for 2.4 and 5 GHz, the printer uses only the 2.4 GHz one.</string>
     <string name="drops_3">Move the printer closer to the router, away from microwaves and large metal objects. Then restart the router.</string>
@@ -255,19 +246,16 @@
     <string name="direct_2">Hold the network status button for 7 seconds to print the sheet with the network name and password.</string>
     <string name="direct_3">On the phone, connect to the network in the Wi-Fi Direct section of the sheet. If Android warns that there is no internet, stay connected.</string>
     <string name="guide_usb">The USB cable is not recognized</string>
-    <string name="guide_usb_summary">Adapter, hub, cable and the OTG option</string>
     <string name="usb_1">Turn the printer on before connecting the cable.</string>
     <string name="usb_2">Look for \"OTG\" in the phone settings and turn it on, if it exists. On some phones it turns itself off.</string>
     <string name="usb_3">Connect the printer straight to an OTG adapter, without a hub. If you need the hub, plug in its power supply and try another port.</string>
     <string name="usb_4">This is what the phone sees. With \"USB devices: 0\", the problem is the adapter, the cable or the OTG option. If the printer is listed but not used, send this text in an issue.</string>
     <string name="guide_two_sided">Two-sided pages come out wrong</string>
-    <string name="guide_two_sided_summary">Backs on the wrong sheet or upside down</string>
     <string name="two_sided_1">Wait for every sheet to come out before touching the paper, and turn the whole stack at once.</string>
     <string name="two_sided_2">Do not change the order of the sheets, and put the same edge in first.</string>
     <string name="two_sided_3">If it is still wrong, print the 3-sheet test and adjust the two switches.</string>
     <string name="panel_stop">Stop</string>
     <string name="guide_nozzles">Missing lines, stripes or faded colors</string>
-    <string name="guide_nozzles_summary">Print a test that shows whether the print head is clogged</string>
     <string name="nozzles_1">Look at the ink tanks. The ink has to be above the lower line in all four. Also check that the paper type in the app matches the paper in the printer.</string>
     <string name="nozzles_2">Load a few sheets of plain A4 paper. Then print the test.</string>
     <string name="nozzles_3">Did the sheet come out? Go on. If not, use the buttons of the printer: turn it off, hold the stop button and press the power button. When it turns on, release both and wait a few seconds.</string>
@@ -284,12 +272,10 @@
     <string name="cleaning_4">Print the test again. If there are still gaps, go back and clean again, up to 3 times in all.</string>
     <string name="cleaning_5">No better after 3 times? Stop, turn the printer off and wait at least 12 hours before one more cleaning. The last resort is the Power Cleaning of the Epson program on a computer. It uses a lot of ink and needs every tank at least one third full.</string>
     <string name="guide_alignment">Vertical lines are crooked or text is blurry</string>
-    <string name="guide_alignment_summary">The two directions of the print head do not match</string>
     <string name="alignment_1">Check that the paper is dry, flat and the right way up, and that the paper type in the app matches it.</string>
     <string name="alignment_2">With a document open in the app, tap Change, open Quality, turn on Slow printing and print the page again. The print head then prints in one direction only.</string>
     <string name="alignment_3">If slow printing helps, you can keep it on. To print fast again without the problem, align the print head with the Epson program on a computer.</string>
     <string name="guide_ink">How much ink is left?</string>
-    <string name="guide_ink_summary">The printer does not tell the app, so look at the tanks</string>
     <string name="ink_1">Look at the four tanks on the front of the printer, at eye level. The level of the ink itself is what counts.</string>
     <string name="ink_2">Refill a tank before the ink goes below the lower line, and stop at the upper line. Printing with less can damage the printer. Check the color on the bottle before opening the tank.</string>
     <string name="check_nozzles_now">Print the test</string>
@@ -303,8 +289,6 @@
     <string name="maintenance_not_sent">The printer could not be reached. Nothing was sent.</string>
     <string name="maintenance_unknown">The connection failed halfway. Look at the printer before trying again: it may have started.</string>
     <string name="solved_check">It worked, check now</string>
-    <string name="topic_codes">The printer does not connect</string>
-    <string name="topic_codes_summary">Print its report and look up the error code</string>
     <string name="codes_text">Press the network status button and release it before 7 seconds. The printer prints a connection report.</string>
     <string name="codes_question">Which code does the report show?</string>
     <string name="code_1">The Wi-Fi of the printer is off. Connect it again, for example with the WPS button.</string>
@@ -381,4 +365,23 @@
         <item quantity="one">%1$d copy</item>
         <item quantity="other">%1$d copies</item>
     </plurals>
+    <string name="print_pdf">Print a PDF</string>
+    <string name="print_pdf_hint">A document on the phone</string>
+    <string name="print_photos">Print photos</string>
+    <string name="print_photos_hint">One or more</string>
+    <string name="scan_action_hint">From the glass to PDF or JPEG</string>
+    <string name="solve_problem_hint">Connection, paper and quality</string>
+    <string name="printer_choose">Choose</string>
+    <string name="printer_change">Change</string>
+    <string name="state_checking">Looking for the printer…</string>
+    <string name="state_ready">Ready, on Wi-Fi</string>
+    <string name="state_busy">Printing or busy</string>
+    <string name="state_attention">Paper jam or open cover</string>
+    <string name="state_silent">No answer on Wi-Fi. Is it on?</string>
+    <string name="state_usb">Connected by cable</string>
+    <string name="state_no_usb">USB cable not found</string>
+    <string name="help_connection">It does not connect</string>
+    <string name="help_result">The print came out wrong</string>
+    <string name="help_other">Other topics</string>
+    <string name="topic_codes">The printer\'s report shows a code</string>
 </resources>

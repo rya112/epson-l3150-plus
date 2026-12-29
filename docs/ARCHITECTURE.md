@@ -29,6 +29,7 @@
 - **Pages are painted in strips**, so a full page (about 48 MB) never sits in memory.
 - **`PrintEngine` receives its connection, renderer and system services**, which lets the tests run without a device or a printer.
 - **A scan is never started twice by itself.** Only connecting and reading the status are repeated.
+- **The first screen only reads the status over Wi-Fi**, and only while it is visible. Over USB that would open a connection that a job may need.
 - **Wi-Fi is requested explicitly**, because Android may prefer mobile data when the Wi-Fi has no internet.
 
 ## Known limits
