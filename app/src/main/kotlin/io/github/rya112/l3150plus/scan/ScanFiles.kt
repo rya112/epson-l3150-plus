@@ -29,6 +29,8 @@ object ScanFiles {
     /** The page as the user turned and cropped it, made smaller for the screen. */
     fun preview(page: ScanPage): Bitmap = decode(page, PREVIEW_SIDE)
 
+    fun thumbnail(page: ScanPage): Bitmap = decode(page, THUMBNAIL_SIDE)
+
     /** The same without cropping, to choose the part to keep. */
     fun wholePreview(page: ScanPage): Bitmap = decode(page.copy(crop = Crop()), PREVIEW_SIDE)
 
@@ -103,6 +105,7 @@ object ScanFiles {
     private fun folder(context: Context) = File(context.cacheDir, "shared_scans")
 
     private const val PREVIEW_SIDE = 1_600
+    private const val THUMBNAIL_SIDE = 240
     private const val CHECK_SIDE = 64
     private const val QUALITY = 95
 }

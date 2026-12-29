@@ -2,6 +2,11 @@
 
 [Português](CHANGELOG.pt-BR.md)
 
+## 0.14.0
+
+- Simpler scan screen: the page and what can be done with it fit on one screen, with thumbnails of the other pages
+- A drawing shows where the page goes on the glass
+
 ## 0.13.0
 
 - Scanned pages can be cropped, which suits receipts, photos and other small documents

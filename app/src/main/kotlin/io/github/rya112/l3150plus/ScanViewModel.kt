@@ -37,6 +37,9 @@ enum class ScanProblem { NO_PRINTER, BUSY, REFUSED, CONNECTION, STORAGE }
 
 enum class ScanStage { READY, SCANNING, CANCELLING }
 
+/** The step before a scan. [replaced] is the page the new one takes the place of, if any. */
+data class Placing(val replaced: ScanPage? = null)
+
 data class ScanUiState(
     val open: Boolean = false,
     val settings: ScanSettings = ScanSettings(),
@@ -47,6 +50,10 @@ data class ScanUiState(
     /** Position in [pages] of the page on the screen. */
     val shown: Int = 0,
     val preview: Bitmap? = null,
+    /** Small images of [pages], by [ScanPage.order]. One that cannot be read is missing. */
+    val thumbnails: Map<Int, Bitmap> = emptyMap(),
+    /** Not null while the user prepares another scan. The first one does not need it. */
+    val placing: Placing? = null,
     /** The whole page shown, while the user chooses the part to keep. */
     val cropping: Bitmap? = null,
     val format: ScanFormat = ScanFormat.PDF,
@@ -54,6 +61,7 @@ data class ScanUiState(
     val exportFailed: Boolean = false,
 ) {
     val page: ScanPage? get() = pages.getOrNull(shown)
+    val isPlacing: Boolean get() = placing != null || pages.isEmpty()
 }
 
 class ScanViewModel(application: Application, private val memory: SavedStateHandle) : AndroidViewModel(application) {
@@ -68,6 +76,9 @@ class ScanViewModel(application: Application, private val memory: SavedStateHand
     val state: StateFlow<ScanUiState> = mutableState.asStateFlow()
 
     private var task: ScanTask? = null
+
+    /** Only used while holding [files]. */
+    private var thumbnails = emptyMap<String, Bitmap>()
 
     init {
         ScanFiles.clear(app)
@@ -88,7 +99,7 @@ class ScanViewModel(application: Application, private val memory: SavedStateHand
     /** Leaves the screen and deletes the pages. */
     fun close() {
         if (state.value.stage != ScanStage.READY) return
-        mutableState.update { it.copy(open = false, pages = emptyList(), preview = null, cropping = null, problem = null, saved = false, exportFailed = false) }
+        mutableState.update { it.copy(open = false, pages = emptyList(), preview = null, thumbnails = emptyMap(), placing = null, cropping = null, problem = null, saved = false, exportFailed = false) }
         change { store.clear() }
     }
 
@@ -120,9 +131,16 @@ class ScanViewModel(application: Application, private val memory: SavedStateHand
 
     fun remove(page: ScanPage) = change { store.remove(page.order) }
 
-    /** Adds a page, or puts it in the place of [replaced], which stays when the scan fails. */
-    fun scan(replaced: ScanPage? = null) {
+    /** Prepares a scan that adds a page, or takes the place of [replaced]. */
+    fun place(replaced: ScanPage? = null) =
+        mutableState.update { it.copy(placing = Placing(replaced), problem = null, saved = false, exportFailed = false) }
+
+    fun stopPlacing() = mutableState.update { it.copy(placing = null, problem = null) }
+
+    /** A page that is being replaced stays when the scan fails. */
+    fun scan() {
         if (state.value.stage != ScanStage.READY) return
+        val replaced = state.value.placing?.replaced
         val settings = state.value.settings
         val current = ScanTask(app, app.printLog).also { task = it }
         mutableState.update { it.copy(stage = ScanStage.SCANNING, receivedKb = 0, problem = null, saved = false, exportFailed = false) }
@@ -141,7 +159,9 @@ class ScanViewModel(application: Application, private val memory: SavedStateHand
                 val stored = update(showLast = replaced == null) {
                     if (replaced == null) store.add(jpeg, settings.dpi) else store.replace(replaced.order, jpeg, settings.dpi)
                 }
-                mutableState.update { it.copy(stage = ScanStage.READY, problem = if (stored) null else ScanProblem.STORAGE) }
+                mutableState.update {
+                    if (stored) it.copy(stage = ScanStage.READY, placing = null) else it.copy(stage = ScanStage.READY, problem = ScanProblem.STORAGE)
+                }
             }.onFailure { failure ->
                 Log.w("L3150Plus", "Scan failed", failure)
                 mutableState.update { it.copy(stage = ScanStage.READY, problem = problem(failure)) }
@@ -210,9 +230,21 @@ class ScanViewModel(application: Application, private val memory: SavedStateHand
             val shown = (if (showLast && done) pages.lastIndex else state.value.shown).coerceIn(0, maxOf(0, pages.lastIndex))
             val preview = pages.getOrNull(shown)?.let { page -> runCatching { ScanFiles.preview(page) }.getOrNull() }
             memory[SHOWN] = shown
-            mutableState.update { it.copy(pages = pages, shown = shown, preview = preview) }
+            val small = thumbnails(pages)
+            mutableState.update { it.copy(pages = pages, shown = shown, preview = preview, thumbnails = small) }
             done
         }
+    }
+
+    /** Reads only the pages that changed since the last time. */
+    private fun thumbnails(pages: List<ScanPage>): Map<Int, Bitmap> {
+        val keys = pages.associate { it.order to "${it.order} ${it.turns} ${it.crop} ${it.file.lastModified()}" }
+        val images = pages.mapNotNull { page ->
+            val key = keys.getValue(page.order)
+            (thumbnails[key] ?: runCatching { ScanFiles.thumbnail(page) }.getOrNull())?.let { key to it }
+        }.toMap()
+        thumbnails = images
+        return keys.mapNotNull { (order, key) -> images[key]?.let { order to it } }.toMap()
     }
 
     /** Only when the app prints over Wi-Fi: a chosen USB cable must stay chosen. */
