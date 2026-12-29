@@ -1,11 +1,13 @@
 package io.github.rya112.l3150plus.ui
 
 import android.Manifest
+import android.content.res.Configuration
 import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -35,6 +37,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -76,9 +79,12 @@ private fun Frame(
     title: String,
     text: String,
     actions: @Composable ColumnScope.() -> Unit,
+    stages: (@Composable () -> Unit)? = null,
     content: LazyListScope.() -> Unit,
 ) {
     val openLog = LocalOpenLog.current
+    // A phone on its side has no room for them outside the part that scrolls.
+    val wide = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     Column(Modifier.fillMaxSize()) {
         Surface(color = MaterialTheme.colorScheme.surface) {
             Column(
@@ -87,6 +93,7 @@ private fun Frame(
                     .padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
+                if (stages != null && !wide) Box(Modifier.padding(bottom = 12.dp)) { stages() }
                 if (pass.batchCount > 1) {
                     Text(
                         stringResource(R.string.batch_of, pass.batch, pass.batchCount),
@@ -106,6 +113,7 @@ private fun Frame(
                     Modifier.weight(1f), contentPadding = PaddingValues(20.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
+                    if (stages != null && wide) item { stages() }
                     content()
                     if (openLog != null) item { TextButton(openLog) { Text(stringResource(R.string.log_title)) } }
                 }
@@ -125,17 +133,18 @@ fun MainButton(text: String, onClick: () -> Unit) =
         Text(text, style = MaterialTheme.typography.titleMedium)
     }
 
-/** The three stages of a two-sided batch. Nothing to show for one-sided jobs. */
-private fun LazyListScope.stages(job: JobRequest, pass: Pass, sending: Boolean) {
-    if (job.passes.none { it.batch == pass.batch && it.isBackPass }) return
-    item {
-        val fronts = if (sending || pass.isBackPass) R.string.step_fronts else R.string.step_fronts_sent
-        val backs = if (sending || !pass.isBackPass) R.string.step_backs else R.string.step_backs_sent
-        Steps(
-            listOf(stringResource(fronts), stringResource(R.string.step_turn), stringResource(backs)),
-            current = if (pass.isBackPass) 2 else 0,
-        )
-    }
+/** The three stages of a two-sided batch. Null for a one-sided one. */
+private fun stagesOf(job: JobRequest, pass: Pass): (@Composable () -> Unit)? {
+    if (job.passes.none { it.batch == pass.batch && it.isBackPass }) return null
+    return { Stages(pass) }
+}
+
+@Composable
+private fun Stages(pass: Pass) {
+    Steps(
+        listOf(stringResource(R.string.step_fronts), stringResource(R.string.step_turn), stringResource(R.string.step_backs)),
+        current = if (pass.isBackPass) 2 else 0,
+    )
 }
 
 @Composable
@@ -162,6 +171,7 @@ private fun Printing(state: PrintState.Printing, job: JobRequest, model: MainVie
             if (state.cancelling) SecondaryButton(R.string.stop_waiting, model::stopWaiting)
             else SecondaryButton(R.string.cancel, model::cancel)
         },
+        stages = stagesOf(job, state.pass),
     ) {
         item {
             if (state.connecting || state.cancelling) {
@@ -175,7 +185,6 @@ private fun Printing(state: PrintState.Printing, job: JobRequest, model: MainVie
         }
         if (slow && trouble == null && !state.cancelling) item { Hint(stringResource(R.string.slow_side_hint)) }
         batchMap(BatchMap.of(job, state.pass, state.sent))
-        stages(job, state.pass, sending = true)
     }
 }
 
@@ -239,10 +248,8 @@ private fun WaitingForPaper(state: PrintState.WaitingForPaper, job: JobRequest, 
             MainButton(pluralStringResource(R.plurals.wait_done, count, count)) { allOut = true }
             SecondaryButton(R.string.report_problem, model::reportProblem)
         },
-    ) {
-        batchMap(BatchMap.of(job, state.printed, count))
-        stages(job, state.printed, sending = false)
-    }
+        stages = stagesOf(job, state.printed),
+    ) { batchMap(BatchMap.of(job, state.printed, count)) }
 }
 
 @Composable

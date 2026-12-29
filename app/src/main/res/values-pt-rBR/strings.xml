@@ -16,9 +16,6 @@
     <string name="close">Fechar documento</string>
     <string name="back">Voltar</string>
     <string name="print">Imprimir</string>
-    <string name="sheet_front">Folha %1$d de %2$d, frente</string>
-    <string name="sheet_back">Folha %1$d de %2$d, verso</string>
-    <string name="layout">Formato</string>
     <string name="mode_single">Só frente</string>
     <string name="mode_double">Frente e verso</string>
     <string name="mode_booklet">Livreto</string>
@@ -31,7 +28,6 @@
     <string name="mode_filled">%1$s, cheia</string>
     <string name="fold_label">Folhas por caderno</string>
     <string name="fold_all">Todas juntas</string>
-    <string name="pages_per_side">Por lado</string>
     <string name="batch_size">Folhas por lote</string>
     <string name="batch_hint">Você vira o papel uma vez por lote. Se uma folha atolar, só aquele lote é afetado.</string>
     <string name="batch_legal">No frente e verso, o alimentador aceita uma folha Legal por vez.</string>
@@ -48,7 +44,6 @@
     <string name="quality_standard">Padrão</string>
     <string name="quality_high">Alta</string>
     <string name="quality_draft">Rascunho</string>
-    <string name="grayscale">Tons de cinza</string>
     <string name="quality_adjusted">%1$s, ajustada</string>
     <string name="brightness">Brilho</string>
     <string name="contrast">Contraste</string>
@@ -179,8 +174,6 @@
     <string name="turn_batches">A impressão será dividida em %1$d lotes. Em cada um, saem todas as frentes, você vira o maço e saem os versos.</string>
     <string name="previous_sheet">Folha anterior</string>
     <string name="next_sheet">Próxima folha</string>
-    <string name="show_back">Ver o verso</string>
-    <string name="show_front">Ver a frente</string>
     <string name="blank_side">Em branco</string>
     <string name="front">Frente</string>
     <string name="back_side">Verso</string>
@@ -193,11 +186,6 @@
     <string name="paper">Papel</string>
     <string name="all_pages">Todas</string>
     <string name="draft_hint">Experimental: ainda não confirmado em papel comum.</string>
-    <string name="step_fronts">Imprimir as frentes</string>
-    <string name="step_fronts_sent">Frentes enviadas, saindo agora</string>
-    <string name="step_turn">Virar o maço</string>
-    <string name="step_backs">Imprimir os versos</string>
-    <string name="step_backs_sent">Versos enviados, saindo agora</string>
     <string name="report_problem">Algo deu errado</string>
     <string name="problem_reported">Separe as folhas que saíram erradas.</string>
     <string name="flip_printed">Impresso</string>
@@ -304,7 +292,7 @@
     <string name="guide_alignment">Linhas verticais tortas ou texto borrado</string>
     <string name="guide_alignment_summary">Os dois sentidos da cabeça de impressão não coincidem</string>
     <string name="alignment_1">Confira se o papel está seco, plano e com o lado certo, e se o tipo de papel no app corresponde a ele.</string>
-    <string name="alignment_2">Com um documento aberto no app, toque em Qualidade, ligue a Impressão lenta e imprima a página de novo. Assim a cabeça imprime em um só sentido.</string>
+    <string name="alignment_2">Com um documento aberto no app, toque em Alterar, abra Qualidade, ligue a Impressão lenta e imprima a página de novo. Assim a cabeça imprime em um só sentido.</string>
     <string name="alignment_3">Se a impressão lenta resolver, você pode deixá-la ligada. Para voltar a imprimir rápido sem o problema, alinhe a cabeça de impressão com o programa da Epson no computador.</string>
     <string name="guide_ink">Quanta tinta resta?</string>
     <string name="guide_ink_summary">A impressora não informa ao app, então olhe os tanques</string>
@@ -379,5 +367,26 @@
         <item quantity="one">%1$d página em um arquivo</item>
         <item quantity="many">As %1$d páginas em um arquivo</item>
         <item quantity="other">As %1$d páginas em um arquivo</item>
+    </plurals>
+    <string name="sheet_position">Folha %1$d de %2$d</string>
+    <string name="sheet_short">%1$d de %2$d</string>
+    <string name="step_fronts">Frentes</string>
+    <string name="step_turn">Virar o maço</string>
+    <string name="step_backs">Versos</string>
+    <string name="pages_per_side">Páginas por lado</string>
+    <string name="change">Alterar</string>
+    <string name="options">Opções</string>
+    <string name="options_done">Pronto</string>
+    <string name="option_open">Aberta</string>
+    <string name="option_closed">Fechada</string>
+    <string name="summary_color">colorido</string>
+    <string name="summary_gray">tons de cinza</string>
+    <string name="summary_pages">páginas %1$s</string>
+    <string name="summary_per_side">%1$d por lado</string>
+    <string name="summary_quality">qualidade %1$s</string>
+    <plurals name="summary_copies">
+        <item quantity="one">%1$d cópia</item>
+        <item quantity="many">%1$d cópias</item>
+        <item quantity="other">%1$d cópias</item>
     </plurals>
 </resources>
