@@ -14,11 +14,12 @@ class GuideStep(val text: Int, vararg parts: PanelPart, val action: StepAction? 
 
 /**
  * Step-by-step instructions, based on the L3150 user's guide.
+ * @param summary only when the title is not enough to choose it.
  * @param checksWifi the last step offers to look for the printer on the network.
  */
-enum class Guide(val title: Int, val summary: Int, val checksWifi: Boolean, val steps: List<GuideStep>) {
+enum class Guide(val title: Int, val summary: Int?, val checksWifi: Boolean, val steps: List<GuideStep>) {
     WPS(
-        R.string.guide_wps, R.string.guide_wps_summary, checksWifi = true,
+        R.string.guide_wps, summary = null, checksWifi = true,
         steps = listOf(
             GuideStep(R.string.wps_1),
             GuideStep(R.string.wps_2),
@@ -27,11 +28,11 @@ enum class Guide(val title: Int, val summary: Int, val checksWifi: Boolean, val 
         ),
     ),
     NO_WPS(
-        R.string.guide_no_wps, R.string.guide_no_wps_summary, checksWifi = true,
+        R.string.guide_no_wps, summary = null, checksWifi = true,
         steps = listOf(GuideStep(R.string.no_wps_1), GuideStep(R.string.no_wps_2), GuideStep(R.string.no_wps_3)),
     ),
     DROPS(
-        R.string.guide_drops, R.string.guide_drops_summary, checksWifi = true,
+        R.string.guide_drops, summary = null, checksWifi = true,
         steps = listOf(
             GuideStep(R.string.drops_1, PanelPart.POWER),
             GuideStep(R.string.drops_2),
@@ -56,7 +57,7 @@ enum class Guide(val title: Int, val summary: Int, val checksWifi: Boolean, val 
         ),
     ),
     USB(
-        R.string.guide_usb, R.string.guide_usb_summary, checksWifi = false,
+        R.string.guide_usb, summary = null, checksWifi = false,
         steps = listOf(
             GuideStep(R.string.usb_1, PanelPart.POWER),
             GuideStep(R.string.usb_2),
@@ -65,11 +66,11 @@ enum class Guide(val title: Int, val summary: Int, val checksWifi: Boolean, val 
         ),
     ),
     TWO_SIDED(
-        R.string.guide_two_sided, R.string.guide_two_sided_summary, checksWifi = false,
+        R.string.guide_two_sided, summary = null, checksWifi = false,
         steps = listOf(GuideStep(R.string.two_sided_1), GuideStep(R.string.two_sided_2), GuideStep(R.string.two_sided_3)),
     ),
     NOZZLES(
-        R.string.guide_nozzles, R.string.guide_nozzles_summary, checksWifi = false,
+        R.string.guide_nozzles, summary = null, checksWifi = false,
         steps = listOf(
             GuideStep(R.string.nozzles_1),
             GuideStep(R.string.nozzles_2, action = StepAction.NOZZLE_CHECK),
@@ -88,11 +89,11 @@ enum class Guide(val title: Int, val summary: Int, val checksWifi: Boolean, val 
         ),
     ),
     ALIGNMENT(
-        R.string.guide_alignment, R.string.guide_alignment_summary, checksWifi = false,
+        R.string.guide_alignment, summary = null, checksWifi = false,
         steps = listOf(GuideStep(R.string.alignment_1), GuideStep(R.string.alignment_2), GuideStep(R.string.alignment_3)),
     ),
     INK(
-        R.string.guide_ink, R.string.guide_ink_summary, checksWifi = false,
+        R.string.guide_ink, summary = null, checksWifi = false,
         steps = listOf(GuideStep(R.string.ink_1), GuideStep(R.string.ink_2)),
     ),
 }

@@ -1,16 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">L3150 Plus</string>
-    <string name="start_title">O que você quer imprimir?</string>
     <string name="start_hint">Você também pode compartilhar um PDF ou uma foto com este app.</string>
     <string name="version">Versão %1$s</string>
-    <string name="pick_pdf">Escolher PDF</string>
-    <string name="pick_images">Escolher fotos</string>
     <string name="load_failed">Não foi possível abrir este arquivo. Ele pode estar danificado, protegido por senha ou em outro formato.</string>
     <string name="printer">Impressora</string>
     <string name="printer_none">Escolher impressora</string>
     <string name="printer_choose_hint">Necessário antes da primeira impressão</string>
-    <string name="printer_change_hint">Toque para trocar</string>
     <string name="printer_usb">Cabo USB</string>
     <string name="printer_wifi">Impressora em %1$s</string>
     <string name="close">Fechar documento</string>
@@ -199,7 +195,6 @@
     </plurals>
     <string name="help">Ajuda</string>
     <string name="solve_problem">Resolver um problema</string>
-    <string name="help_topics">O que está acontecendo?</string>
     <string name="check_title">Verificar a conexão Wi-Fi</string>
     <string name="check_hint">O app procura a impressora na sua rede e sugere o que fazer. Nada é impresso.</string>
     <string name="check_start">Verificar agora</string>
@@ -219,7 +214,6 @@
     <string name="use_wifi_printer">Usar a impressora no Wi-Fi</string>
     <string name="already_in_use">O app já está usando a impressora em %1$s.</string>
     <string name="topic_password">Troquei a senha ou o roteador</string>
-    <string name="topic_password_summary">A impressora guarda a senha antiga e precisa ser conectada de novo</string>
     <string name="wps_question">Seu roteador tem WPS?</string>
     <string name="wps_question_text">Costuma ser um botão atrás ou ao lado do roteador. Em alguns, a opção só aparece no app ou na página de configuração.</string>
     <string name="wps_yes">Sim, tem</string>
@@ -234,18 +228,15 @@
     <string name="light_wifi">Luz Wi-Fi</string>
     <string name="light_direct">Luz Wi-Fi Direct</string>
     <string name="guide_wps">Conectar pelo botão WPS</string>
-    <string name="guide_wps_summary">Sem digitar a senha</string>
     <string name="wps_1">Ligue a impressora e deixe-a perto do roteador. O roteador precisa ter uma rede de 2,4 GHz com segurança WPA2.</string>
     <string name="wps_2">Aperte o botão WPS do roteador. Você tem 2 minutos para o próximo passo.</string>
     <string name="wps_3">Segure o botão Wi-Fi da impressora por uns 5 segundos, até as duas luzes piscarem alternadamente.</string>
     <string name="wps_4">Espere a luz Wi-Fi ficar verde e fixa. Se as luzes continuarem piscando, aperte o botão Wi-Fi uma vez para limpar o erro e recomece.</string>
     <string name="guide_no_wps">Conectar sem WPS</string>
-    <string name="guide_no_wps_summary">Três caminhos, do mais simples</string>
     <string name="no_wps_1">O mais simples: volte o nome e a senha antigos no roteador. A impressora ainda se lembra deles e conecta sozinha.</string>
     <string name="no_wps_2">Se a senha nova precisa ficar, procure a opção WPS no app ou na página do roteador. Ela funciona como o botão.</string>
     <string name="no_wps_3">Sem WPS, use o instalador da Epson no computador, ou o app Epson Smart Panel, para informar a senha nova à impressora. Depois volte aqui e verifique.</string>
     <string name="guide_drops">O Wi-Fi cai ou está lento</string>
-    <string name="guide_drops_summary">Funciona às vezes, ou parou sem nada ter mudado</string>
     <string name="drops_1">Desligue a impressora, espere 30 segundos e ligue de novo.</string>
     <string name="drops_2">Confira se o celular não está em uma rede de convidados. Se o roteador tem nomes separados para 2,4 e 5 GHz, a impressora só usa a de 2,4 GHz.</string>
     <string name="drops_3">Aproxime a impressora do roteador, longe de micro-ondas e objetos grandes de metal. Depois reinicie o roteador.</string>
@@ -261,19 +252,16 @@
     <string name="direct_2">Segure o botão estado da rede por 7 segundos para imprimir a folha com o nome e a senha da rede.</string>
     <string name="direct_3">No celular, conecte à rede que está na seção Wi-Fi Direct da folha. Se o Android avisar que não há internet, continue conectado.</string>
     <string name="guide_usb">O cabo USB não é reconhecido</string>
-    <string name="guide_usb_summary">Adaptador, hub, cabo e a opção OTG</string>
     <string name="usb_1">Ligue a impressora antes de conectar o cabo.</string>
     <string name="usb_2">Procure \"OTG\" nas configurações do celular e ative, se existir. Em alguns celulares ela se desliga sozinha.</string>
     <string name="usb_3">Ligue a impressora direto em um adaptador OTG, sem hub. Se precisar do hub, conecte a fonte dele e teste outra porta.</string>
     <string name="usb_4">Isto é o que o celular enxerga. Com \"USB devices: 0\", o problema é o adaptador, o cabo ou a opção OTG. Se a impressora aparece na lista e não é usada, envie este texto em uma issue.</string>
     <string name="guide_two_sided">O frente e verso sai errado</string>
-    <string name="guide_two_sided_summary">Versos na folha errada ou de cabeça para baixo</string>
     <string name="two_sided_1">Espere todas as folhas saírem antes de mexer no papel e vire o maço inteiro de uma vez.</string>
     <string name="two_sided_2">Não mude a ordem das folhas e coloque a mesma borda para entrar primeiro.</string>
     <string name="two_sided_3">Se continuar errado, imprima o teste de 3 folhas e ajuste as duas chaves.</string>
     <string name="panel_stop">Cancelar</string>
     <string name="guide_nozzles">Falhas, listras ou cores apagadas</string>
-    <string name="guide_nozzles_summary">Imprima um teste que mostra se a cabeça de impressão está entupida</string>
     <string name="nozzles_1">Olhe os tanques de tinta. A tinta precisa estar acima da linha de baixo nos quatro. Confira também se o tipo de papel no app é o mesmo que está na impressora.</string>
     <string name="nozzles_2">Coloque algumas folhas de papel A4 comum. Depois imprima o teste.</string>
     <string name="nozzles_3">A folha saiu? Siga em frente. Se não saiu, use os botões da impressora: desligue-a, segure o botão cancelar e aperte o botão ligar. Quando ela ligar, solte os dois e espere alguns segundos.</string>
@@ -290,12 +278,10 @@
     <string name="cleaning_4">Imprima o teste de novo. Se ainda houver falhas, volte e limpe outra vez, até 3 vezes no total.</string>
     <string name="cleaning_5">Não melhorou depois de 3 vezes? Pare, desligue a impressora e espere pelo menos 12 horas antes de mais uma limpeza. O último recurso é a Limpeza intensa do programa da Epson no computador. Ela gasta muita tinta e exige todos os tanques com pelo menos um terço.</string>
     <string name="guide_alignment">Linhas verticais tortas ou texto borrado</string>
-    <string name="guide_alignment_summary">Os dois sentidos da cabeça de impressão não coincidem</string>
     <string name="alignment_1">Confira se o papel está seco, plano e com o lado certo, e se o tipo de papel no app corresponde a ele.</string>
     <string name="alignment_2">Com um documento aberto no app, toque em Alterar, abra Qualidade, ligue a Impressão lenta e imprima a página de novo. Assim a cabeça imprime em um só sentido.</string>
     <string name="alignment_3">Se a impressão lenta resolver, você pode deixá-la ligada. Para voltar a imprimir rápido sem o problema, alinhe a cabeça de impressão com o programa da Epson no computador.</string>
     <string name="guide_ink">Quanta tinta resta?</string>
-    <string name="guide_ink_summary">A impressora não informa ao app, então olhe os tanques</string>
     <string name="ink_1">Olhe os quatro tanques na frente da impressora, na altura dos olhos. O que vale é o nível da própria tinta.</string>
     <string name="ink_2">Recarregue antes de a tinta passar da linha de baixo, e pare na linha de cima. Imprimir com menos pode danificar a impressora. Confira a cor da garrafa antes de abrir o tanque.</string>
     <string name="check_nozzles_now">Imprimir o teste</string>
@@ -309,8 +295,6 @@
     <string name="maintenance_not_sent">Não foi possível falar com a impressora. Nada foi enviado.</string>
     <string name="maintenance_unknown">A conexão falhou no meio. Olhe a impressora antes de tentar de novo: ela pode ter começado.</string>
     <string name="solved_check">Deu certo, verificar</string>
-    <string name="topic_codes">A impressora não conecta</string>
-    <string name="topic_codes_summary">Imprima o relatório dela e consulte o código do erro</string>
     <string name="codes_text">Aperte o botão estado da rede e solte antes de 7 segundos. A impressora imprime um relatório de conexão.</string>
     <string name="codes_question">Qual código aparece no relatório?</string>
     <string name="code_1">O Wi-Fi da impressora está desligado. Conecte de novo, por exemplo pelo botão WPS.</string>
@@ -389,4 +373,23 @@
         <item quantity="many">%1$d cópias</item>
         <item quantity="other">%1$d cópias</item>
     </plurals>
+    <string name="print_pdf">Imprimir um PDF</string>
+    <string name="print_pdf_hint">Documento do celular</string>
+    <string name="print_photos">Imprimir fotos</string>
+    <string name="print_photos_hint">Uma ou várias</string>
+    <string name="scan_action_hint">Do vidro para PDF ou JPEG</string>
+    <string name="solve_problem_hint">Conexão, papel e qualidade</string>
+    <string name="printer_choose">Escolher</string>
+    <string name="printer_change">Trocar</string>
+    <string name="state_checking">Procurando a impressora…</string>
+    <string name="state_ready">Pronta, no Wi-Fi</string>
+    <string name="state_busy">Imprimindo ou ocupada</string>
+    <string name="state_attention">Papel preso ou tampa aberta</string>
+    <string name="state_silent">Sem resposta no Wi-Fi. Ela está ligada?</string>
+    <string name="state_usb">Conectada pelo cabo</string>
+    <string name="state_no_usb">Cabo USB não encontrado</string>
+    <string name="help_connection">Não conecta</string>
+    <string name="help_result">A impressão saiu com defeito</string>
+    <string name="help_other">Outros assuntos</string>
+    <string name="topic_codes">O relatório da impressora mostra um código</string>
 </resources>

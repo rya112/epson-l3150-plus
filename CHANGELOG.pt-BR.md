@@ -2,6 +2,12 @@
 
 [English](CHANGELOG.md)
 
+## 0.16.0
+
+- A tela inicial mostra se a impressora está pronta, ocupada, sem papel ou sem responder, pelo Wi-Fi
+- Imprimir, digitalizar e a ajuda ficam em uma lista simples
+- Os assuntos da ajuda são agrupados pelo que está dando errado
+
 ## 0.15.0
 
 - Preparar a impressão ficou mais simples: prévia maior, uma linha que resume o trabalho e todas as opções em um só lugar

@@ -29,6 +29,7 @@ O `core` não conhece o Android. `app` e `cli` dependem dele, nunca o contrário
 - **As páginas são pintadas em faixas**, para nunca manter uma página inteira (cerca de 48 MB) na memória.
 - **O `PrintEngine` recebe a conexão, o renderizador e os serviços do sistema**, o que permite testar sem celular nem impressora.
 - **Uma digitalização nunca é iniciada duas vezes automaticamente.** Só a conexão e a leitura do estado são repetidas.
+- **A tela inicial só lê o estado por Wi-Fi**, e só enquanto está visível. Por USB, isso abriria uma conexão que uma impressão pode precisar.
 - **O Wi-Fi é pedido de forma explícita**, porque o Android pode preferir os dados móveis quando o Wi-Fi está sem internet.
 
 ## Limites conhecidos

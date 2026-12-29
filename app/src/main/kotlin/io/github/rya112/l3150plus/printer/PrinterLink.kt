@@ -46,7 +46,7 @@ object PrinterLinks {
     }
 
     /** Over USB it only answers while a session is open, because both share the connection. */
-    fun status(context: Context, target: PrinterTarget, log: PrintLog): StatusSource {
+    fun status(context: Context, target: PrinterTarget, log: PrintLog?): StatusSource {
         if (target !is PrinterTarget.Wifi) return LoggedStatus(log, UsbSession::status, UsbSession::rawStatus) {}
         val address = NetworkPrinter.localAddress(target.address)
         val hold = WifiHold(context)
@@ -67,7 +67,7 @@ object PrinterLinks {
 
     /** Records the status each time it changes. [raw] is null when there is nothing to record. */
     private class LoggedStatus(
-        private val log: PrintLog,
+        private val log: PrintLog?,
         private val ask: () -> PrinterStatus?,
         private val raw: () -> String?,
         private val end: () -> Unit,
@@ -81,7 +81,7 @@ object PrinterLinks {
             missed = if (status == null) missed + 1 else 0
             val news = if (status != null) raw()?.let { "$it $status" } else if (missed >= 3) "no answer" else null
             if (news != null && news != last) {
-                log.add("Status: $news")
+                log?.add("Status: $news")
                 last = news
             }
             return status
