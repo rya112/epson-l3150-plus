@@ -2,6 +2,11 @@
 
 [English](CHANGELOG.md)
 
+## 0.14.0
+
+- Tela de digitalização mais simples: a página e o que dá para fazer com ela cabem em uma tela, com miniaturas das outras páginas
+- Um desenho mostra onde a página vai no vidro
+
 ## 0.13.0
 
 - As páginas digitalizadas podem ser recortadas, o que ajuda com recibos, fotos e outros documentos pequenos
