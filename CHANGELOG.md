@@ -2,6 +2,12 @@
 
 [Português](CHANGELOG.pt-BR.md)
 
+## 0.15.0
+
+- Simpler print setup: a larger preview, one line that sums up the job, and all the options in one place
+- Without a printer, the main button lets you choose one
+- The steps of a two-sided job come first while printing
+
 ## 0.14.0
 
 - Simpler scan screen: the page and what can be done with it fit on one screen, with thumbnails of the other pages

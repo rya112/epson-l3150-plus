@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyListScope
@@ -20,18 +19,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.rya112.l3150plus.R
+import io.github.rya112.l3150plus.core.Pass
 import io.github.rya112.l3150plus.core.Side
 import io.github.rya112.l3150plus.printer.JobRequest
-import io.github.rya112.l3150plus.core.Pass
 
 /** The sheets of one batch in the order they lie in the stack, and what was already sent. */
 class BatchMap private constructor(
@@ -120,22 +119,18 @@ private fun Cell(side: Side, sent: Boolean, tall: Boolean, modifier: Modifier) {
     }
 }
 
-/** [current] counts from 0. Earlier steps show as done. */
+/** Side by side. [current] counts from 0, and earlier steps show as done. */
 @Composable
 fun Steps(titles: List<String>, current: Int) {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    val colors = MaterialTheme.colorScheme
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         titles.forEachIndexed { i, title ->
             val active = i == current
-            val colors = MaterialTheme.colorScheme
-            Row(
-                Modifier.fillMaxWidth()
-                    .background(if (active) colors.primaryContainer else Color.Transparent, MaterialTheme.shapes.large)
-                    .padding(horizontal = 16.dp, vertical = 12.dp)
-                    .semantics { selected = active },
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
+            val filled = i <= current
+            Column(
+                Modifier.weight(1f).semantics(mergeDescendants = true) { selected = active },
+                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                val filled = i <= current
                 Box(
                     Modifier.size(32.dp).background(if (filled) colors.primary else colors.surfaceVariant, CircleShape),
                     contentAlignment = Alignment.Center,
@@ -143,9 +138,9 @@ fun Steps(titles: List<String>, current: Int) {
                     Text(if (i < current) "\u2713" else "${i + 1}", color = if (filled) colors.onPrimary else colors.onSurfaceVariant)
                 }
                 Text(
-                    title, style = MaterialTheme.typography.bodyLarge,
+                    title, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center,
                     fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
-                    color = if (active) colors.onPrimaryContainer else colors.onSurface,
+                    color = if (active) colors.onSurface else colors.onSurfaceVariant,
                 )
             }
         }

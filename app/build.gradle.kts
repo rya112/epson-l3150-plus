@@ -15,8 +15,8 @@ android {
         applicationId = "io.github.rya112.l3150plus"
         minSdk = 28
         targetSdk = 36
-        versionCode = 21
-        versionName = "0.14.0"
+        versionCode = 22
+        versionName = "0.15.0"
     }
 
     signingConfigs {

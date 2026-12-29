@@ -52,18 +52,23 @@ fun <T : Any> Choices(options: List<Pair<T, String>>, selected: T?, onSelect: (T
 }
 
 /** One of a few short options, side by side, next to its [title]. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun <T : Any> Segments(title: String, options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
         Text(title, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-        SingleChoiceSegmentedButtonRow(Modifier.weight(2f)) {
-            options.forEachIndexed { index, (value, label) ->
-                SegmentedButton(
-                    selected = value == selected, onClick = { onSelect(value) },
-                    shape = SegmentedButtonDefaults.itemShape(index, options.size), icon = {},
-                ) { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) }
-            }
+        Segments(options, selected, Modifier.weight(2f), onSelect)
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun <T : Any> Segments(options: List<Pair<T, String>>, selected: T, modifier: Modifier = Modifier, onSelect: (T) -> Unit) {
+    SingleChoiceSegmentedButtonRow(modifier) {
+        options.forEachIndexed { index, (value, label) ->
+            SegmentedButton(
+                selected = value == selected, onClick = { onSelect(value) },
+                shape = SegmentedButtonDefaults.itemShape(index, options.size), icon = {},
+            ) { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) }
         }
     }
 }

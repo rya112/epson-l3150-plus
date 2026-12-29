@@ -2,6 +2,12 @@
 
 [English](CHANGELOG.md)
 
+## 0.15.0
+
+- Preparar a impressão ficou mais simples: prévia maior, uma linha que resume o trabalho e todas as opções em um só lugar
+- Sem impressora escolhida, o botão principal leva à escolha
+- As etapas do frente e verso vêm primeiro durante a impressão
+
 ## 0.14.0
 
 - Tela de digitalização mais simples: a página e o que dá para fazer com ela cabem em uma tela, com miniaturas das outras páginas

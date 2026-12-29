@@ -16,9 +16,6 @@
     <string name="close">Close document</string>
     <string name="back">Back</string>
     <string name="print">Print</string>
-    <string name="sheet_front">Sheet %1$d of %2$d, front</string>
-    <string name="sheet_back">Sheet %1$d of %2$d, back</string>
-    <string name="layout">Layout</string>
     <string name="mode_single">One side</string>
     <string name="mode_double">Two sides</string>
     <string name="mode_booklet">Booklet</string>
@@ -31,7 +28,6 @@
     <string name="mode_filled">%1$s, filled</string>
     <string name="fold_label">Sheets in each fold</string>
     <string name="fold_all">All together</string>
-    <string name="pages_per_side">Per side</string>
     <string name="batch_size">Sheets per batch</string>
     <string name="batch_hint">You turn the paper once per batch. If a sheet jams, only that batch is affected.</string>
     <string name="batch_legal">The feeder takes one Legal sheet at a time for two-sided printing.</string>
@@ -48,7 +44,6 @@
     <string name="quality_standard">Standard</string>
     <string name="quality_high">High</string>
     <string name="quality_draft">Draft</string>
-    <string name="grayscale">Shades of gray</string>
     <string name="quality_adjusted">%1$s, adjusted</string>
     <string name="brightness">Brightness</string>
     <string name="contrast">Contrast</string>
@@ -174,8 +169,6 @@
     <string name="turn_batches">The job is split into %1$d batches. In each one, all fronts are printed, you turn the stack, then the backs are printed.</string>
     <string name="previous_sheet">Previous sheet</string>
     <string name="next_sheet">Next sheet</string>
-    <string name="show_back">See the back</string>
-    <string name="show_front">See the front</string>
     <string name="blank_side">Blank</string>
     <string name="front">Front</string>
     <string name="back_side">Back</string>
@@ -188,11 +181,6 @@
     <string name="paper">Paper</string>
     <string name="all_pages">All</string>
     <string name="draft_hint">Experimental: not confirmed on plain paper yet.</string>
-    <string name="step_fronts">Print the fronts</string>
-    <string name="step_fronts_sent">Fronts sent, coming out now</string>
-    <string name="step_turn">Turn the stack</string>
-    <string name="step_backs">Print the backs</string>
-    <string name="step_backs_sent">Backs sent, coming out now</string>
     <string name="report_problem">Something went wrong</string>
     <string name="problem_reported">Set aside the sheets that came out wrong.</string>
     <string name="flip_printed">Printed</string>
@@ -298,7 +286,7 @@
     <string name="guide_alignment">Vertical lines are crooked or text is blurry</string>
     <string name="guide_alignment_summary">The two directions of the print head do not match</string>
     <string name="alignment_1">Check that the paper is dry, flat and the right way up, and that the paper type in the app matches it.</string>
-    <string name="alignment_2">With a document open in the app, tap Quality, turn on Slow printing and print the page again. The print head then prints in one direction only.</string>
+    <string name="alignment_2">With a document open in the app, tap Change, open Quality, turn on Slow printing and print the page again. The print head then prints in one direction only.</string>
     <string name="alignment_3">If slow printing helps, you can keep it on. To print fast again without the problem, align the print head with the Epson program on a computer.</string>
     <string name="guide_ink">How much ink is left?</string>
     <string name="guide_ink_summary">The printer does not tell the app, so look at the tanks</string>
@@ -372,5 +360,25 @@
     <plurals name="scan_pdf_pages">
         <item quantity="one">%1$d page in one file</item>
         <item quantity="other">All %1$d pages in one file</item>
+    </plurals>
+    <string name="sheet_position">Sheet %1$d of %2$d</string>
+    <string name="sheet_short">%1$d of %2$d</string>
+    <string name="step_fronts">Fronts</string>
+    <string name="step_turn">Turn the stack</string>
+    <string name="step_backs">Backs</string>
+    <string name="pages_per_side">Pages per side</string>
+    <string name="change">Change</string>
+    <string name="options">Options</string>
+    <string name="options_done">Done</string>
+    <string name="option_open">Open</string>
+    <string name="option_closed">Closed</string>
+    <string name="summary_color">color</string>
+    <string name="summary_gray">shades of gray</string>
+    <string name="summary_pages">pages %1$s</string>
+    <string name="summary_per_side">%1$d per side</string>
+    <string name="summary_quality">quality: %1$s</string>
+    <plurals name="summary_copies">
+        <item quantity="one">%1$d copy</item>
+        <item quantity="other">%1$d copies</item>
     </plurals>
 </resources>

@@ -4,11 +4,12 @@ import android.graphics.Bitmap
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
@@ -20,6 +21,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.pager.HorizontalPager
@@ -37,7 +39,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -54,6 +55,9 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -61,14 +65,16 @@ import io.github.rya112.l3150plus.MainViewModel
 import io.github.rya112.l3150plus.R
 import io.github.rya112.l3150plus.UiState
 import io.github.rya112.l3150plus.core.LayoutMode
+import io.github.rya112.l3150plus.core.Orientation
 import io.github.rya112.l3150plus.core.Paper
+import io.github.rya112.l3150plus.core.Quality
 import io.github.rya112.l3150plus.core.Side
 import kotlinx.coroutines.launch
 
-/** The sheet takes the stage. Every option is one tap away and opens in a panel. */
+/** The sheet takes the stage. One line sums up the job and opens all the options. */
 @Composable
 fun SetupScreen(state: UiState, model: MainViewModel) {
-    var panel by rememberSaveable { mutableStateOf<OptionPanel?>(null) }
+    var choosing by rememberSaveable { mutableStateOf(false) }
     BackHandler { model.closeDocument() }
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surfaceVariant) {
         BoxWithConstraints {
@@ -79,7 +85,7 @@ fun SetupScreen(state: UiState, model: MainViewModel) {
                         Stage(state, model, Modifier.weight(1f))
                     }
                     Controls(state, model, Modifier.widthIn(max = 400.dp).fillMaxHeight().verticalScroll(rememberScrollState())) {
-                        panel = it
+                        choosing = true
                     }
                 }
             } else {
@@ -88,12 +94,12 @@ fun SetupScreen(state: UiState, model: MainViewModel) {
                         Header(state, model)
                         Stage(state, model, Modifier.weight(1f))
                     }
-                    Controls(state, model, Modifier.fillMaxWidth()) { panel = it }
+                    Controls(state, model, Modifier.fillMaxWidth()) { choosing = true }
                 }
             }
         }
     }
-    panel?.let { open -> OptionSheet(open, state, model) { panel = null } }
+    if (choosing) OptionSheet(state, model) { choosing = false }
 }
 
 @Composable
@@ -133,19 +139,31 @@ private fun Stage(state: UiState, model: MainViewModel, modifier: Modifier) {
                 SidePreview(state.documentId, if (back) sheet.back else sheet.front, state.settings.paper, model)
             }
         }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            IconButton(onClick = { scope.launch { pager.animateScrollToPage(current - 1) } }, enabled = current > 0) {
-                Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, stringResource(R.string.previous_sheet))
+        // Wraps when the letters are large.
+        FlowRow(
+            Modifier.padding(horizontal = 8.dp, vertical = 8.dp), itemVerticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+        ) {
+            if (hasBacks) {
+                Segments(
+                    listOf(false to stringResource(R.string.front), true to stringResource(R.string.back_side)), back,
+                    Modifier.width(180.dp),
+                ) { showBack = it }
             }
-            val label = if (back) R.string.sheet_back else R.string.sheet_front
-            Text(stringResource(label, current + 1, sheets.size), style = MaterialTheme.typography.bodyLarge)
-            IconButton(onClick = { scope.launch { pager.animateScrollToPage(current + 1) } }, enabled = current < sheets.lastIndex) {
-                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, stringResource(R.string.next_sheet))
-            }
-        }
-        if (hasBacks) {
-            Button(onClick = { showBack = !showBack }, Modifier.padding(bottom = 8.dp)) {
-                Text(stringResource(if (back) R.string.show_front else R.string.show_back))
+            if (sheets.size > 1) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = { scope.launch { pager.animateScrollToPage(current - 1) } }, enabled = current > 0) {
+                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, stringResource(R.string.previous_sheet))
+                    }
+                    val position = stringResource(R.string.sheet_position, current + 1, sheets.size)
+                    Text(
+                        stringResource(R.string.sheet_short, current + 1, sheets.size),
+                        Modifier.semantics { contentDescription = position }, style = MaterialTheme.typography.bodyLarge,
+                    )
+                    IconButton(onClick = { scope.launch { pager.animateScrollToPage(current + 1) } }, enabled = current < sheets.lastIndex) {
+                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, stringResource(R.string.next_sheet))
+                    }
+                }
             }
         }
     }
@@ -186,55 +204,53 @@ private fun Bitmap.turned(degrees: Float): Bitmap =
     Bitmap.createBitmap(this, 0, 0, width, height, android.graphics.Matrix().apply { postRotate(degrees) }, true)
 
 @Composable
-private fun Controls(state: UiState, model: MainViewModel, modifier: Modifier, open: (OptionPanel) -> Unit) {
-    val booklet = state.layout.mode == LayoutMode.BOOKLET
-    Surface(shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
-        Column(modifier.navigationBarsPadding().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                val mode = modeName(state.layout.mode)
-                val filled = state.isPhotos && state.layout.fill
-                Tile(R.string.layout, if (filled) stringResource(R.string.mode_filled, mode) else mode, Modifier.weight(1f)) { open(OptionPanel.LAYOUT) }
-                Tile(R.string.pages_per_side, if (booklet) "2" else "${state.layout.pagesPerSide}", Modifier.weight(1f), !booklet) {
-                    open(OptionPanel.PER_SIDE)
+private fun Controls(state: UiState, model: MainViewModel, modifier: Modifier, onChange: () -> Unit) {
+    Surface(shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
+        Column(
+            modifier.navigationBarsPadding().padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(role = Role.Button, onClick = onChange),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Text(jobSummary(state), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                Text(stringResource(R.string.change), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleMedium)
+            }
+            if (state.printer == null) {
+                MainButton(stringResource(R.string.printer_none)) { model.showPrinter(true) }
+            } else {
+                Button(model::print, Modifier.fillMaxWidth().heightIn(min = 56.dp), enabled = state.canPrint) {
+                    val count = state.sheets.size
+                    Text(
+                        if (count == 0) stringResource(R.string.print) else pluralStringResource(R.plurals.print_sheets, count, count),
+                        style = MaterialTheme.typography.titleMedium,
+                    )
                 }
-                val orientation = if (booklet) stringResource(R.string.orientation_landscape) else orientationName(state.layout.orientation)
-                Tile(R.string.orientation, orientation, Modifier.weight(1f), !booklet) { open(OptionPanel.ORIENTATION) }
-            }
-            Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Tile(R.string.paper, paperName(state.settings.paper), Modifier.weight(1f)) { open(OptionPanel.PAPER) }
-                val quality = qualityName(state.settings.quality)
-                val adjusted = state.settings.isAdjusted
-                Tile(R.string.quality, if (adjusted) stringResource(R.string.quality_adjusted, quality) else quality, Modifier.weight(1f)) { open(OptionPanel.QUALITY) }
-                val range = state.range.ifBlank { stringResource(R.string.all_pages) }
-                val copies = state.layout.copies
-                Tile(R.string.pages, if (copies > 1) "$range \u00D7$copies" else range, Modifier.weight(1f)) { open(OptionPanel.PAGES) }
-            }
-            Button(model::print, Modifier.fillMaxWidth().padding(top = 4.dp).heightIn(min = 56.dp), enabled = state.canPrint) {
-                val count = state.sheets.size
-                Text(
-                    if (count == 0) stringResource(R.string.print) else pluralStringResource(R.plurals.print_sheets, count, count),
-                    style = MaterialTheme.typography.titleMedium,
-                )
-            }
-            TextButton(onClick = { model.showPrinter(true) }, Modifier.align(Alignment.CenterHorizontally)) {
-                Text(printerName(state.printer), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }
 }
 
+/** The usual choices always, and the others only when they are not the default. */
 @Composable
-private fun Tile(label: Int, value: String, modifier: Modifier, enabled: Boolean = true, onClick: () -> Unit) {
-    Surface(
-        onClick = onClick, modifier = modifier.fillMaxHeight(), enabled = enabled, shape = MaterialTheme.shapes.medium,
-        color = if (enabled) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
-        contentColor = if (enabled) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
-    ) {
-        Column(Modifier.heightIn(min = 64.dp).padding(horizontal = 10.dp, vertical = 8.dp), verticalArrangement = Arrangement.Center) {
-            Text(stringResource(label), style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(value, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+private fun jobSummary(state: UiState): String {
+    val layout = state.layout
+    val settings = state.settings
+    val booklet = layout.mode == LayoutMode.BOOKLET
+    return buildList {
+        val mode = modeName(layout.mode)
+        add(if (state.isPhotos && layout.fill) stringResource(R.string.mode_filled, mode) else mode)
+        add(pluralStringResource(R.plurals.summary_copies, layout.copies, layout.copies))
+        add(stringResource(if (settings.grayscale) R.string.summary_gray else R.string.summary_color))
+        add(paperSummary(settings))
+        if (state.range.isNotBlank()) add(stringResource(R.string.summary_pages, state.range))
+        if (!booklet && layout.pagesPerSide > 1) add(stringResource(R.string.summary_per_side, layout.pagesPerSide))
+        if (!booklet && layout.orientation != Orientation.AUTO) add(orientationName(layout.orientation).lowercase())
+        if (settings.quality != Quality.STANDARD || settings.isAdjusted || settings.slow) {
+            add(stringResource(R.string.summary_quality, qualitySummary(settings).lowercase()))
         }
-    }
+    }.joinToString()
 }
 
 private const val PREVIEW_WIDTH = 900
