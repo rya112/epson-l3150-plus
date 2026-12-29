@@ -13,6 +13,24 @@ enum class PrinterStatus {
 
     /** A paper jam or an open cover. */
     NEEDS_ATTENTION,
+
+    /** Nothing is wrong, but the printer does not say whether it is printing, as over USB. */
+    OK,
+}
+
+/** The answer to GET_PORT_STATUS, as the USB printer class defines it. */
+object UsbPortStatus {
+    private const val NO_ERROR = 0x08
+    private const val SELECTED = 0x10
+    private const val PAPER_EMPTY = 0x20
+
+    /** Null when the answer makes no sense, so that it does not cause a false warning. */
+    fun parse(value: Int): PrinterStatus? = when {
+        value and PAPER_EMPTY != 0 -> PrinterStatus.OUT_OF_PAPER
+        value and NO_ERROR != 0 -> PrinterStatus.OK
+        value and SELECTED != 0 -> PrinterStatus.NEEDS_ATTENTION
+        else -> null
+    }
 }
 
 /**

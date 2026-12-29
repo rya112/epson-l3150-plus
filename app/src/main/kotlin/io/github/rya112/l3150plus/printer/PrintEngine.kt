@@ -79,7 +79,14 @@ sealed interface PrintState {
      * keeps pages in memory. [output] helps, but the user says when it is safe to touch the paper.
      */
     data class WaitingForPaper(val printed: Pass, val next: Pass, val output: Output = Output.UNKNOWN) : PrintState
-    data class Stopped(val pass: Pass, val sent: Int, val problem: Problem) : PrintState
+
+    /** After cancelling, [output] still tells what the printer does with the data it has. */
+    data class Stopped(
+        val pass: Pass,
+        val sent: Int,
+        val problem: Problem,
+        val output: Output = Output.UNKNOWN,
+    ) : PrintState
     data class Finished(val printed: Pass, val output: Output = Output.UNKNOWN) : PrintState
 }
 
@@ -314,10 +321,11 @@ class PrintEngine(
             finishPass()
         } catch (e: Exception) {
             Log.w("L3150Plus", "Pass stopped", e)
-            stopWatching()
             val problem = problem(e, connected)
+            // The printer goes on with what it already has, and may need paper for it.
+            if (!connected || problem != Problem.CANCELLED && problem != Problem.CUT) stopWatching()
             log?.add("Pass stopped, $problem, $sent sides handed over, ${PrintLog.describe(e)}")
-            mutableState.value = PrintState.Stopped(pass, sent, problem)
+            mutableState.value = PrintState.Stopped(pass, sent, problem, output)
         } catch (e: OutOfMemoryError) {
             Log.w("L3150Plus", "Out of memory", e)
             log?.add("Pass stopped, out of memory")
@@ -407,6 +415,11 @@ class PrintEngine(
                 }
                 status == PrinterStatus.OUT_OF_PAPER -> show(me, Output.OUT_OF_PAPER)
                 status == PrinterStatus.NEEDS_ATTENTION -> show(me, Output.NEEDS_ATTENTION)
+                status == PrinterStatus.OK -> {
+                    show(me, Output.UNKNOWN)
+                    // It would never tell that the sheets are out.
+                    if (!sending) return
+                }
                 // The first side is only taken when its turn comes.
                 status == PrinterStatus.BUSY && printing != null &&
                     (printing.connecting || busyBefore && printing.sent == sentBefore) -> show(me, Output.BUSY)
@@ -429,6 +442,7 @@ class PrintEngine(
                 is PrintState.Printing -> it.copy(output = value)
                 is PrintState.WaitingForPaper -> it.copy(output = value)
                 is PrintState.Finished -> it.copy(output = value)
+                is PrintState.Stopped -> it.copy(output = value)
                 else -> it
             }
         }

@@ -426,6 +426,43 @@ class PrintEngineTest {
     }
 
     @Test
+    fun aPrinterThatOnlyTellsTroubleIsNeverTakenAsDone() {
+        answerStatus()
+        status = PrinterStatus.OUT_OF_PAPER
+        val gate = CountDownLatch(1)
+        holdFirstSide(gate)
+        start()
+        awaitOutput(Output.OUT_OF_PAPER)
+        status = PrinterStatus.OK
+        awaitOutput(Output.UNKNOWN)
+        gate.countDown()
+        await<PrintState.WaitingForPaper>()
+        awaitTrue("stopped asking") { statusClosed.get() == 1 }
+        assertEquals(Output.UNKNOWN, assertIs<PrintState.WaitingForPaper>(engine.state.value).output)
+    }
+
+    @Test
+    fun afterCancellingItStillTellsWhatThePrinterDoes() {
+        answerStatus()
+        val gate = CountDownLatch(1)
+        val painting = holdFirstSide(gate)
+        start()
+        assertTrue(painting.await(10, TimeUnit.SECONDS))
+        engine.cancel()
+        gate.countDown()
+        await<PrintState.Stopped>()
+        fun awaitStopped(output: Output) = awaitTrue("$output, but the state is ${engine.state.value}") {
+            engine.state.value.let { it is PrintState.Stopped && it.problem == Problem.CANCELLED && it.output == output }
+        }
+        awaitStopped(Output.COMING_OUT)
+        status = PrinterStatus.OUT_OF_PAPER
+        awaitStopped(Output.OUT_OF_PAPER)
+        status = PrinterStatus.IDLE
+        awaitStopped(Output.DONE)
+        awaitTrue("stopped asking") { statusClosed.get() == 1 }
+    }
+
+    @Test
     fun aSilentPrinterChangesNothing() {
         answerStatus()
         status = null

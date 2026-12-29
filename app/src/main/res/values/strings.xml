@@ -143,6 +143,11 @@
     <string name="developer_mode">Developer mode</string>
     <string name="developer_mode_hint">Turning it off deletes the log.</string>
     <string name="developer_mode_on">Developer mode is on. The print log is on the first screen.</string>
+    <string name="cancelled_title">Printing cancelled</string>
+    <string name="printer_free_title">The printer is free</string>
+    <string name="cancelled_no_paper">You cancelled, but the printer still has a page in memory and is out of paper. Load paper and press its start button, so that it can finish.</string>
+    <string name="cancelled_finishing">You cancelled. The printer is still finishing what it already received.</string>
+    <string name="cancelled_free">You cancelled, and the printer finished what it had received. You can print again.</string>
     <string name="done">Done</string>
     <plurals name="print_sheets">
         <item quantity="one">Print %1$d sheet</item>

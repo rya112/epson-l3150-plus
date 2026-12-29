@@ -2,6 +2,12 @@
 
 [Português](CHANGELOG.pt-BR.md)
 
+## 0.10.0
+
+- Over USB, the app tells when the printer is out of paper or reports an error
+- Over USB, a cancelled job that the printer does not take, as without paper, is dropped instead of blocking the printer
+- After cancelling, the app tells when the printer still needs paper to finish and when it is free again
+
 ## 0.9.0
 
 - Over Wi-Fi, the app tells when the printer is busy with something else, and notices missing paper before it connects

@@ -2,6 +2,12 @@
 
 [English](CHANGELOG.md)
 
+## 0.10.0
+
+- Por USB, o app avisa quando a impressora está sem papel ou indica um erro
+- Por USB, um trabalho cancelado que a impressora não recebe, como na falta de papel, é descartado em vez de travar a impressora
+- Depois de cancelar, o app avisa quando a impressora ainda precisa de papel para terminar e quando ela está livre
+
 ## 0.9.0
 
 - Por Wi-Fi, o app avisa quando a impressora está ocupada com outra coisa, e percebe a falta de papel antes de conectar

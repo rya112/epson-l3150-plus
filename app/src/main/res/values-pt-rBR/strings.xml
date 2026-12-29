@@ -143,6 +143,11 @@
     <string name="developer_mode">Modo desenvolvedor</string>
     <string name="developer_mode_hint">Desligar apaga o log.</string>
     <string name="developer_mode_on">Modo desenvolvedor ligado. O log de impressão está na tela inicial.</string>
+    <string name="cancelled_title">Impressão cancelada</string>
+    <string name="printer_free_title">A impressora está livre</string>
+    <string name="cancelled_no_paper">Você cancelou, mas a impressora ainda tem uma página na memória e está sem papel. Coloque papel e aperte o botão de iniciar dela, para ela terminar.</string>
+    <string name="cancelled_finishing">Você cancelou. A impressora ainda está terminando o que já recebeu.</string>
+    <string name="cancelled_free">Você cancelou, e a impressora terminou o que já tinha recebido. Você já pode imprimir de novo.</string>
     <string name="done">Concluir</string>
     <plurals name="print_sheets">
         <item quantity="one">Imprimir %1$d folha</item>

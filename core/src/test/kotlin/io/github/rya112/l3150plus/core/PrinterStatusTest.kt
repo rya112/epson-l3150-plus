@@ -41,6 +41,16 @@ class PrinterStatusTest {
         assertEquals(PrinterStatus.BUSY, Snmp.status(answer(1, 0x02), 1))
     }
 
+    /** Values from the USB printer class specification. */
+    @Test
+    fun understandsTheUsbPortStatus() {
+        assertEquals(PrinterStatus.OK, UsbPortStatus.parse(0x18))
+        assertEquals(PrinterStatus.OUT_OF_PAPER, UsbPortStatus.parse(0x38))
+        assertEquals(PrinterStatus.OUT_OF_PAPER, UsbPortStatus.parse(0x30))
+        assertEquals(PrinterStatus.NEEDS_ATTENTION, UsbPortStatus.parse(0x10))
+        assertNull(UsbPortStatus.parse(0))
+    }
+
     @Test
     fun anythingElseIsUnknown() {
         val good = answer(3, 0)

@@ -15,6 +15,8 @@ import android.hardware.usb.UsbRequest
 import android.os.Build
 import androidx.core.content.ContextCompat
 import io.github.rya112.l3150plus.core.PrintCancelledException
+import io.github.rya112.l3150plus.core.PrinterStatus
+import io.github.rya112.l3150plus.core.UsbPortStatus
 import java.io.IOException
 import java.io.OutputStream
 import java.nio.ByteBuffer
@@ -27,31 +29,79 @@ class UsbSession private constructor(
     private val connection: UsbDeviceConnection,
     private val usbInterface: UsbInterface,
     endpoint: UsbEndpoint,
+    private val log: PrintLog,
     isCancelled: () -> Boolean,
 ) : PrinterSession {
     override val output: OutputStream = UsbOutputStream(connection, endpoint, isCancelled).buffered(CHUNK)
 
     override fun finish() = output.flush()
 
-    /** Writes poll for cancellation. Closing the device under a pending request is not safe. */
-    override fun abort() = Unit
+    @Volatile private var aborted = false
 
-    override fun close() {
+    /** Writes poll for cancellation. Closing the device under a pending request is not safe. */
+    override fun abort() {
+        aborted = true
+    }
+
+    override fun close() = synchronized(LOCK) {
+        current = null
+        // Only now, because no write is pending any more.
+        if (aborted) softReset()
         connection.releaseInterface(usbInterface)
         connection.close()
+    }
+
+    /** Makes the printer drop a job whose end it did not take, instead of waiting for the rest. */
+    private fun softReset() {
+        // Version 1.0 of the specification had another recipient, and some printers still want it.
+        val worked = listOf(RESET_TYPE, RESET_TYPE_1_0).any {
+            connection.controlTransfer(it, SOFT_RESET, 0, usbInterface.id, null, 0, CONTROL_TIMEOUT_MS) >= 0
+        }
+        log.add(if (worked) "USB reset accepted" else "USB reset refused")
+    }
+
+    private fun portStatus(): Int? {
+        val answer = ByteArray(1)
+        val size = connection.controlTransfer(STATUS_TYPE, GET_PORT_STATUS, 0, usbInterface.id, answer, 1, CONTROL_TIMEOUT_MS)
+        return if (size == 1) answer[0].toInt() and 0xFF else null
     }
 
     companion object {
         private const val EPSON_VENDOR_ID = 0x04B8
         private const val IPP_OVER_USB = 4
         private const val CHUNK = 16 * 1024
+        // Requests of the USB printer class.
+        private const val GET_PORT_STATUS = 1
+        private const val SOFT_RESET = 2
+        private const val STATUS_TYPE = 0xA1
+        private const val RESET_TYPE = 0x21
+        private const val RESET_TYPE_1_0 = 0x23
+        private const val CONTROL_TIMEOUT_MS = 1_000
+
+        /** Keeps a status request away from a connection that is being closed. */
+        private val LOCK = Any()
+        private var current: UsbSession? = null
+
+        /** The last port status in hexadecimal. Null when no session is open. */
+        @Volatile var rawStatus: String? = null
+            private set
+
+        /** Android only answers through the connection that holds the printer's interface. */
+        fun status(): PrinterStatus? = synchronized(LOCK) {
+            rawStatus = null
+            val session = current ?: return PrinterStatus.OK
+            val value = session.portStatus() ?: return null
+            rawStatus = "port %02x".format(value)
+            UsbPortStatus.parse(value)
+        }
+
         private const val ACTION_PERMISSION = "io.github.rya112.l3150plus.USB_PERMISSION"
 
         private class Port(val device: UsbDevice, val usbInterface: UsbInterface, val endpoint: UsbEndpoint)
 
         fun isConnected(context: Context): Boolean = findPort(context) != null
 
-        fun open(context: Context, isCancelled: () -> Boolean): UsbSession {
+        fun open(context: Context, log: PrintLog, isCancelled: () -> Boolean): UsbSession {
             val manager = context.getSystemService(UsbManager::class.java)
             val port = findPort(context) ?: throw UsbPrinterMissingException()
             if (!manager.hasPermission(port.device)) requestPermission(context, manager, port.device, isCancelled)
@@ -62,7 +112,9 @@ class UsbSession private constructor(
             }
             // Printers often offer several protocols as alternates of one interface.
             connection.setInterface(port.usbInterface)
-            return UsbSession(connection, port.usbInterface, port.endpoint, isCancelled)
+            val session = UsbSession(connection, port.usbInterface, port.endpoint, log, isCancelled)
+            synchronized(LOCK) { current = session }
+            return session
         }
 
         private fun findPort(context: Context): Port? {

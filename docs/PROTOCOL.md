@@ -64,10 +64,19 @@ By RFC 2790, a jam sets bit `04` of the second value and an open cover sets bit 
 
 Answers get lost often while printing. The printer closes the connection on port 9100 when it has read the whole job.
 
+### USB
+
+Two requests of the USB printer class, confirmed on a real L3150:
+
+| Request | Result |
+| --- | --- |
+| `GET_PORT_STATUS` | `18` with paper, `30` without paper. It does not tell whether the printer is printing |
+| `SOFT_RESET` | The printer drops the job it was receiving. Sent when it does not take the end of a cancelled job, as without paper. The next job was taken without turning the printer off |
+
 ## Not confirmed
 
 - **Brightness and contrast** beyond -50 to 50, and on photo paper.
-- **Ending a job early** over USB, or with more pages to follow.
+- **Ending a job early** over Wi-Fi when the printer has no room for the end. In the one test without paper it took the end, printed what it had after paper was loaded, and was free again.
 - **Jam and open cover** in the status.
 - **Maintenance commands** over USB.
 - **Draft on plain paper:** value 0 was only seen with photo paper.

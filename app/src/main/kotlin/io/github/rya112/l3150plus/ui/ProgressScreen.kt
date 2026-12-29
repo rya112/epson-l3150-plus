@@ -269,16 +269,33 @@ private fun Finished(state: PrintState.Finished, job: JobRequest, model: MainVie
     ) { batchMap(BatchMap.of(job, state.printed, state.printed.sides.size)) }
 }
 
+/** Changes with the printer, because a change in the text alone is easy to miss. */
+private fun stoppedTitle(state: PrintState.Stopped): Int = when {
+    state.problem != Problem.CANCELLED && state.problem != Problem.CUT -> R.string.stopped_title
+    state.output == Output.OUT_OF_PAPER -> R.string.no_paper_title
+    state.output == Output.DONE -> R.string.printer_free_title
+    else -> R.string.cancelled_title
+}
+
+/** What the printer does after the user cancelled. Null when it does not say. */
+private fun cancelledText(state: PrintState.Stopped): Int? = when {
+    state.problem != Problem.CANCELLED && state.problem != Problem.CUT -> null
+    state.output == Output.OUT_OF_PAPER -> R.string.cancelled_no_paper
+    state.output == Output.DONE -> R.string.cancelled_free
+    state.output == Output.COMING_OUT && state.problem == Problem.CANCELLED -> R.string.cancelled_finishing
+    else -> null
+}
+
 @Composable
 private fun Stopped(state: PrintState.Stopped, job: JobRequest, model: MainViewModel) {
     // The printer buffers data, so what was sent is only a starting point for the answer.
-    var good by remember(state) { mutableIntStateOf(maxOf(0, state.sent - 1)) }
+    var good by remember(state.pass, state.sent, state.problem) { mutableIntStateOf(maxOf(0, state.sent - 1)) }
     val mayHavePrinted = state.sent > 0 || state.problem in listOf(Problem.INTERRUPTED, Problem.CANCELLED, Problem.CUT, Problem.CLOSED)
     Frame(
         state.pass,
-        title = stringResource(R.string.stopped_title),
+        title = stringResource(stoppedTitle(state)),
         text = stringResource(
-            when (state.problem) {
+            cancelledText(state) ?: when (state.problem) {
                 Problem.REPORTED -> R.string.problem_reported
                 Problem.CANCELLED -> R.string.problem_cancelled
                 Problem.CUT -> R.string.problem_cut
