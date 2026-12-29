@@ -9,8 +9,10 @@ import android.graphics.Matrix
 import android.net.Uri
 import android.provider.DocumentsContract
 import androidx.core.content.FileProvider
+import io.github.rya112.l3150plus.core.Crop
 import io.github.rya112.l3150plus.core.ImagePdf
 import io.github.rya112.l3150plus.core.PdfPage
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
 import java.io.OutputStream
@@ -24,8 +26,11 @@ object ScanFiles {
         folder(context).listFiles()?.forEach { it.delete() }
     }
 
-    /** The page as the user turned it, made smaller for the screen. */
+    /** The page as the user turned and cropped it, made smaller for the screen. */
     fun preview(page: ScanPage): Bitmap = decode(page, PREVIEW_SIDE)
+
+    /** The same without cropping, to choose the part to keep. */
+    fun wholePreview(page: ScanPage): Bitmap = decode(page.copy(crop = Crop()), PREVIEW_SIDE)
 
     /** Fails when [jpeg] cannot be shown. */
     fun check(jpeg: ByteArray) = decode(ImageDecoder.createSource(ByteBuffer.wrap(jpeg)), CHECK_SIDE).recycle()
@@ -34,22 +39,32 @@ object ScanFiles {
     private fun write(pages: List<ScanPage>, format: ScanFormat, output: OutputStream) {
         val first = pages.first()
         when {
-            format == ScanFormat.PDF -> ImagePdf.write(pages.map { PdfPage(it.dpi, it.turns, it.file::readBytes) }, output)
-            first.turns == 0 -> first.file.inputStream().use { it.copyTo(output) }
-            else -> {
-                val turned = decode(first, Int.MAX_VALUE)
-                val done = turned.compress(Bitmap.CompressFormat.JPEG, TURNED_QUALITY, output)
-                turned.recycle()
-                if (!done) throw IOException("The image cannot be written")
-            }
+            format == ScanFormat.PDF -> ImagePdf.write(pages.map { page -> PdfPage(page.dpi, page.turns) { jpeg(page) } }, output)
+            first.turns == 0 -> output.write(jpeg(first))
+            else -> compress(decode(first, Int.MAX_VALUE), output)
         }
+    }
+
+    /**
+     * The page before turning. What was cropped is really gone: a PDF could just hide it, and whoever
+     * receives the file could bring it back.
+     */
+    private fun jpeg(page: ScanPage): ByteArray =
+        if (page.crop.isWhole) page.file.readBytes()
+        else ByteArrayOutputStream().also { compress(decode(page.copy(turns = 0), Int.MAX_VALUE), it) }.toByteArray()
+
+    private fun compress(image: Bitmap, output: OutputStream) {
+        val done = image.compress(Bitmap.CompressFormat.JPEG, QUALITY, output)
+        image.recycle()
+        if (!done) throw IOException("The image cannot be written")
     }
 
     private fun decode(page: ScanPage, maxSide: Int): Bitmap {
         val image = decode(ImageDecoder.createSource(page.file), maxSide)
-        if (page.turns == 0) return image
+        if (page.turns == 0 && page.crop.isWhole) return image
+        val part = page.crop.pixels(image.width, image.height)
         val turn = Matrix().apply { postRotate(page.turns * 90f) }
-        return Bitmap.createBitmap(image, 0, 0, image.width, image.height, turn, true).also { if (it != image) image.recycle() }
+        return Bitmap.createBitmap(image, part.left, part.top, part.width, part.height, turn, true).also { if (it != image) image.recycle() }
     }
 
     private fun decode(source: ImageDecoder.Source, maxSide: Int): Bitmap = ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
@@ -89,5 +104,5 @@ object ScanFiles {
 
     private const val PREVIEW_SIDE = 1_600
     private const val CHECK_SIDE = 64
-    private const val TURNED_QUALITY = 95
+    private const val QUALITY = 95
 }

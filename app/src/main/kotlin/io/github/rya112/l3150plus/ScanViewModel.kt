@@ -9,6 +9,7 @@ import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
+import io.github.rya112.l3150plus.core.Crop
 import io.github.rya112.l3150plus.core.PrintCancelledException
 import io.github.rya112.l3150plus.core.ScanRefusedException
 import io.github.rya112.l3150plus.core.ScanSettings
@@ -46,6 +47,8 @@ data class ScanUiState(
     /** Position in [pages] of the page on the screen. */
     val shown: Int = 0,
     val preview: Bitmap? = null,
+    /** The whole page shown, while the user chooses the part to keep. */
+    val cropping: Bitmap? = null,
     val format: ScanFormat = ScanFormat.PDF,
     val saved: Boolean = false,
     val exportFailed: Boolean = false,
@@ -85,7 +88,7 @@ class ScanViewModel(application: Application, private val memory: SavedStateHand
     /** Leaves the screen and deletes the pages. */
     fun close() {
         if (state.value.stage != ScanStage.READY) return
-        mutableState.update { it.copy(open = false, pages = emptyList(), preview = null, problem = null, saved = false, exportFailed = false) }
+        mutableState.update { it.copy(open = false, pages = emptyList(), preview = null, cropping = null, problem = null, saved = false, exportFailed = false) }
         change { store.clear() }
     }
 
@@ -95,6 +98,26 @@ class ScanViewModel(application: Application, private val memory: SavedStateHand
     fun show(position: Int) = change { mutableState.update { it.copy(shown = position) } }
 
     fun turn(page: ScanPage) = change { store.turn(page.order) }
+
+    fun startCrop(page: ScanPage) {
+        viewModelScope.launch {
+            val whole = files.withLock {
+                withContext(Dispatchers.IO) {
+                    // Turning may have renamed the file since the button was drawn.
+                    store.pages().firstOrNull { it.order == page.order }?.let { runCatching { ScanFiles.wholePreview(it) }.getOrNull() }
+                }
+            }
+            mutableState.update { if (it.page?.order == page.order) it.copy(cropping = whole) else it }
+        }
+    }
+
+    /** [crop] is the part of the page as shown, or null to leave it as it was. */
+    fun endCrop(crop: Crop?) {
+        val page = state.value.page
+        mutableState.update { it.copy(cropping = null) }
+        if (crop != null && page != null) change { store.crop(page.order, crop.turned(-page.turns)) }
+    }
+
     fun remove(page: ScanPage) = change { store.remove(page.order) }
 
     /** Adds a page, or puts it in the place of [replaced], which stays when the scan fails. */

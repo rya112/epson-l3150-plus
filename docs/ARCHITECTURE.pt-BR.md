@@ -18,7 +18,7 @@ O `core` não conhece o Android. `app` e `cli` dependem dele, nunca o contrário
 1. `ScanTask` encontra a impressora no Wi-Fi e espera o scanner ficar livre.
 2. `WsScanner` inicia a digitalização e recebe um JPEG.
 3. `ScanStore` guarda cada página em um arquivo privado, para sobreviverem ao fim do processo.
-4. `ScanFiles` salva ou compartilha as páginas, e `ImagePdf` coloca os mesmos JPEGs em um PDF. Uma página girada só é comprimida de novo quando é guardada em JPEG.
+4. `ScanFiles` salva ou compartilha as páginas, e `ImagePdf` coloca os mesmos JPEGs em um PDF. Uma página girada só é comprimida de novo quando é guardada em JPEG, e uma recortada sempre, para nada fora do recorte ficar no arquivo.
 
 ## Decisões
 

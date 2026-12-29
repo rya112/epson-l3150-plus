@@ -64,6 +64,12 @@ private enum class Loss { LEAVE, REPLACE, REMOVE }
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ScanScreen(state: ScanUiState, model: ScanViewModel, onHelp: () -> Unit) {
+    val whole = state.cropping
+    val cropped = state.page
+    if (whole != null && cropped != null) {
+        CropView(whole, cropped.crop.turned(cropped.turns), onDone = model::endCrop, onCancel = { model.endCrop(null) })
+        return
+    }
     val working = state.stage != ScanStage.READY
     var asking by rememberSaveable { mutableStateOf<Loss?>(null) }
     val act: (Loss) -> Unit = { loss ->
@@ -100,7 +106,7 @@ fun ScanScreen(state: ScanUiState, model: ScanViewModel, onHelp: () -> Unit) {
             } else {
                 state.problem?.let { Problem(it, onHelp) }
                 state.page?.let { page ->
-                    PageView(state, model, onTurn = { model.turn(page) }, onRequest = request)
+                    PageView(state, model, onTurn = { model.turn(page) }, onCrop = { model.startCrop(page) }, onRequest = request)
                     Keep(state, model)
                 }
                 Setup(state, model)
@@ -111,7 +117,7 @@ fun ScanScreen(state: ScanUiState, model: ScanViewModel, onHelp: () -> Unit) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun PageView(state: ScanUiState, model: ScanViewModel, onTurn: () -> Unit, onRequest: (Loss) -> Unit) {
+private fun PageView(state: ScanUiState, model: ScanViewModel, onTurn: () -> Unit, onCrop: () -> Unit, onRequest: (Loss) -> Unit) {
     val count = state.pages.size
     val position = stringResource(R.string.scan_position, state.shown + 1, count)
     state.preview?.let { preview ->
@@ -131,6 +137,7 @@ private fun PageView(state: ScanUiState, model: ScanViewModel, onTurn: () -> Uni
     }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         OutlinedButton(onTurn) { Text(stringResource(R.string.scan_turn)) }
+        OutlinedButton(onCrop) { Text(stringResource(R.string.scan_crop)) }
         OutlinedButton({ onRequest(Loss.REPLACE) }) { Text(stringResource(R.string.scan_again)) }
         OutlinedButton({ onRequest(Loss.REMOVE) }) { Text(stringResource(R.string.scan_remove)) }
     }
