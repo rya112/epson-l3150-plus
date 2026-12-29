@@ -61,5 +61,16 @@
             android:name=".PrintService"
             android:exported="false"
             android:foregroundServiceType="connectedDevice" />
+
+        <!-- Lets the app chosen by the user read a shared scan. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.files"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/scan_files" />
+        </provider>
     </application>
 </manifest>

@@ -73,8 +73,29 @@ Two requests of the USB printer class, confirmed on a real L3150:
 | `GET_PORT_STATUS` | `18` with paper, `30` without paper. It does not tell whether the printer is printing |
 | `SOFT_RESET` | The printer drops the job it was receiving. Sent when it does not take the end of a cancelled job, as without paper. The next job was taken without turning the printer off |
 
+## Scanning
+
+Over Wi-Fi the L3150 scans with WS-Scan, a public protocol by Microsoft: SOAP messages sent to `/WDP/SCAN` on port 80. Observed on a real L3150 with firmware 01.39.VD09P1, for scans of our own.
+
+1. `GetScannerElements` with `ScannerStatus` tells whether the scanner is `Idle`.
+2. `CreateScanJob` starts a scan and returns `JobId` and `JobToken`.
+3. `RetrieveImage` answers with a multipart message. One part is the image.
+
+| Setting | Values |
+| --- | --- |
+| Area | Up to 8500 x 11700 thousandths of an inch, the whole glass |
+| Color | `RGB24`, `Grayscale8`, `BlackAndWhite1` |
+| Resolution | 100 or 300 dpi |
+| Format | `exif` (JPEG) or `tiff-single-uncompressed` |
+
+- To cancel, close the connection of `RetrieveImage` or send `CancelJob`. Either one freed the scanner in about 2 seconds.
+- A job whose image is never requested keeps the scanner busy for up to a minute.
+- Port 80 often ignores the first attempts to connect.
+- eSCL, another common protocol, answers with an error.
+
 ## Not confirmed
 
+- **Scanning** in black and white, as TIFF, with a smaller area, with brightness and contrast, over USB, or while printing.
 - **Brightness and contrast** beyond -50 to 50, and on photo paper.
 - **Ending a job early** over Wi-Fi when the printer has no room for the end. In the one test without paper it took the end, printed what it had after paper was loaded, and was free again.
 - **Jam and open cover** in the status.

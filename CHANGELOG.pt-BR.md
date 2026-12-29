@@ -2,6 +2,10 @@
 
 [English](CHANGELOG.md)
 
+## 0.11.0
+
+- Digitalização por Wi-Fi: uma página do vidro, colorida ou em tons de cinza, em 300 ou 100 dpi, salva ou compartilhada em PDF ou JPEG
+
 ## 0.10.0
 
 - Por USB, o app avisa quando a impressora está sem papel ou indica um erro

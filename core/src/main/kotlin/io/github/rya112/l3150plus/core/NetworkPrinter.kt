@@ -50,10 +50,11 @@ object NetworkPrinter {
         address: InetAddress,
         port: Int = PORT,
         isCancelled: () -> Boolean = { false },
+        delays: LongArray = RETRY_DELAYS_MS,
         newSocket: () -> Socket = { Socket() },
     ): Socket {
         if (!isLocal(address)) throw NotLocalAddressException(address.hostAddress ?: "address")
-        return connectWithRetry(InetSocketAddress(address, port), isCancelled, newSocket)
+        return connectWithRetry(InetSocketAddress(address, port), isCancelled, newSocket, delays)
     }
 
     /** A single quick attempt that sends nothing, to find out whether the printer answers. */
