@@ -90,12 +90,13 @@ Over Wi-Fi the L3150 scans with WS-Scan, a public protocol by Microsoft: SOAP me
 
 - To cancel, close the connection of `RetrieveImage` or send `CancelJob`. Either one freed the scanner in about 2 seconds.
 - A job whose image is never requested keeps the scanner busy for up to a minute.
+- A smaller `ScanRegion`, also with an offset, was accepted at 300 dpi. An area of 4 x 6 inches took 19 to 25 seconds, against 30 to 39 for the whole glass. The height was rounded to a multiple of 16 pixels. The app scans the whole glass and crops the image instead.
 - Port 80 often ignores the first attempts to connect.
 - eSCL, another common protocol, answers with an error.
 
 ## Not confirmed
 
-- **Scanning** in black and white, as TIFF, with a smaller area, with brightness and contrast, over USB, or while printing.
+- **Scanning** in black and white, as TIFF, with brightness and contrast, over USB, or while printing.
 - **Brightness and contrast** beyond -50 to 50, and on photo paper.
 - **Ending a job early** over Wi-Fi when the printer has no room for the end. In the one test without paper it took the end, printed what it had after paper was loaded, and was free again.
 - **Jam and open cover** in the status.

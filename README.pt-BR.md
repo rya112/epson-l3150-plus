@@ -32,7 +32,7 @@ Baixe o APK da [versão mais recente](https://github.com/rya112/epson-l3150-plus
 - Avisa quando a impressora está sem papel e, por Wi-Fi, quando ela terminou
 - Continua da folha certa depois de um atolamento, de uma queda de conexão ou de o Android fechar o app
 - Seção de ajuda que verifica a conexão e guia a solução, inclusive quando a senha do Wi-Fi mudou, e também quando a impressão sai com falhas
-- Digitaliza por Wi-Fi, em cores ou tons de cinza, e salva ou compartilha várias páginas em um único PDF, ou uma página em JPEG
+- Digitaliza por Wi-Fi, em cores ou tons de cinza, e salva ou compartilha várias páginas em um único PDF, ou uma página em JPEG. As páginas podem ser giradas e recortadas
 - Inicia o teste dos jatos e a limpeza da cabeça de impressão
 - Modo desenvolvedor com log de impressão: toque 5 vezes na versão, na tela inicial
 - Português do Brasil e inglês
@@ -58,7 +58,7 @@ Um app não corrige sinal fraco. A L3150 só usa Wi-Fi de 2,4 GHz.
 - Não há coleta de dados nem servidor.
 - O log de impressão só existe no modo desenvolvedor e fica no celular. Ele nunca guarda o nome nem o conteúdo de um documento.
 - Os documentos são copiados para o armazenamento privado e apagados ao fechar, ou na próxima abertura do app. A cópia de uma impressão interrompida é mantida para você poder continuar. Ela é apagada quando a impressão termina ou é descartada, ou na primeira abertura do app depois de 24 horas.
-- As páginas digitalizadas ficam no armazenamento privado e são apagadas quando você sai da tela de digitalização. Se o app for fechado nessa tela, elas voltam por até 24 horas. Compartilhar cria uma cópia que só o app escolhido pode ler. Ela é apagada na próxima abertura do app.
+- As páginas digitalizadas ficam no armazenamento privado e são apagadas quando você sai da tela de digitalização. Se o app for fechado nessa tela, elas voltam por até 24 horas. O que você recorta fica fora do arquivo salvo ou compartilhado. Compartilhar cria uma cópia que só o app escolhido pode ler. Ela é apagada na próxima abertura do app.
 - Os dados trafegam sem criptografia na rede local, na impressão e na digitalização. Evite redes não confiáveis.
 
 ## Compilação

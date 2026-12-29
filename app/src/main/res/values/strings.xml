@@ -361,4 +361,8 @@
     <string name="scan_discard_all_title">Discard the pages?</string>
     <string name="scan_discard_all_text">There are changes that were not saved or shared yet.</string>
     <string name="scan_storage">The page could not be stored on the phone. Free some space and try again.</string>
+    <string name="scan_crop">Crop</string>
+    <string name="scan_crop_hint">Drag the corners or the sides. Drag the middle to move the area.</string>
+    <string name="scan_crop_whole">Whole page</string>
+    <string name="scan_crop_done">Use this area</string>
 </resources>

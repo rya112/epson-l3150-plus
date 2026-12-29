@@ -90,12 +90,13 @@ Por Wi-Fi, a L3150 digitaliza com o WS-Scan, um protocolo público da Microsoft:
 
 - Para cancelar, feche a conexão do `RetrieveImage` ou envie `CancelJob`. Qualquer um dos dois liberou o scanner em cerca de 2 segundos.
 - Um trabalho cuja imagem nunca é pedida mantém o scanner ocupado por até um minuto.
+- Uma `ScanRegion` menor, também com deslocamento, foi aceita a 300 dpi. Uma área de 4 x 6 polegadas levou de 19 a 25 segundos, contra 30 a 39 no vidro inteiro. A altura foi arredondada para um múltiplo de 16 pixels. O app digitaliza o vidro inteiro e recorta a imagem.
 - A porta 80 costuma ignorar as primeiras tentativas de conexão.
 - O eSCL, outro protocolo comum, responde com erro.
 
 ## Não confirmado
 
-- **Digitalização** em preto e branco, em TIFF, com área menor, com brilho e contraste, por USB ou durante uma impressão.
+- **Digitalização** em preto e branco, em TIFF, com brilho e contraste, por USB ou durante uma impressão.
 - **Brilho e contraste** além de -50 a 50, e em papel fotográfico.
 - **Encerrar um trabalho antes do fim** por Wi-Fi quando a impressora não tem espaço para receber o fim. No único teste sem papel, ela recebeu o fim, imprimiu o que tinha depois de receber papel e ficou livre.
 - **Atolamento e tampa aberta** no estado.

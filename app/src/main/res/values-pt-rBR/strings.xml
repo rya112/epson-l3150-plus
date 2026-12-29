@@ -367,4 +367,8 @@
     <string name="scan_discard_all_title">Descartar as páginas?</string>
     <string name="scan_discard_all_text">Há mudanças que ainda não foram salvas nem compartilhadas.</string>
     <string name="scan_storage">Não foi possível guardar a página no celular. Libere espaço e tente de novo.</string>
+    <string name="scan_crop">Recortar</string>
+    <string name="scan_crop_hint">Arraste os cantos ou os lados. Arraste o meio para mover a área.</string>
+    <string name="scan_crop_whole">Página inteira</string>
+    <string name="scan_crop_done">Usar esta área</string>
 </resources>

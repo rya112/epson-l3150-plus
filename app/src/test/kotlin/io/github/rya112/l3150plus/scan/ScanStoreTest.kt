@@ -1,5 +1,6 @@
 package io.github.rya112.l3150plus.scan
 
+import io.github.rya112.l3150plus.core.Crop
 import java.io.File
 import java.nio.file.Files
 import kotlin.test.AfterTest
@@ -103,5 +104,29 @@ class ScanStoreTest {
         val now = store.pages().single().file.lastModified()
         assertEquals(emptyList(), store.restore(now + 1_001, 1_000))
         assertEquals(0, File(folder, "pages").list()!!.size)
+    }
+
+    @Test
+    fun aCropIsRememberedAndTheWholePageStays() {
+        val crop = Crop(0, 100, 5_000, 10_000)
+        store.add(image(1), 300)
+        store.keepAll()
+        store.crop(1, Crop())
+        assertEquals(true, store.pages().single().kept)
+        store.crop(1, crop)
+        store.turn(1)
+        val page = store.pages().single()
+        assertEquals(listOf(crop, 1, false), listOf(page.crop, page.turns, page.kept))
+        assertContentEquals(image(1), page.file.readBytes())
+        store.replace(1, image(2), 300)
+        assertEquals(Crop(), store.pages().single().crop)
+        assertEquals(listOf(2), contents())
+    }
+
+    @Test
+    fun aDamagedCropShowsTheWholePage() {
+        store.add(image(1), 300)
+        store.pages().single().file.renameTo(File(folder, "pages/1-300-0-new-9000_0_10_99999.jpg"))
+        assertEquals(Crop(), store.pages().single().crop)
     }
 }

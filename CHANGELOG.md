@@ -2,6 +2,10 @@
 
 [Português](CHANGELOG.pt-BR.md)
 
+## 0.13.0
+
+- Scanned pages can be cropped, which suits receipts, photos and other small documents
+
 ## 0.12.0
 
 - Several scanned pages in one PDF. Pages can be turned, scanned again or removed, and come back if the app is closed

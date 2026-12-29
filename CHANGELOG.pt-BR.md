@@ -2,6 +2,10 @@
 
 [English](CHANGELOG.md)
 
+## 0.13.0
+
+- As páginas digitalizadas podem ser recortadas, o que ajuda com recibos, fotos e outros documentos pequenos
+
 ## 0.12.0
 
 - Várias páginas digitalizadas em um único PDF. As páginas podem ser giradas, digitalizadas de novo ou removidas, e voltam se o app for fechado
