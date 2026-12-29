@@ -17,7 +17,8 @@
 
 1. `ScanTask` finds the printer on the Wi-Fi and waits until the scanner is free.
 2. `WsScanner` starts the scan and receives a JPEG.
-3. `ScanViewModel` keeps the page in memory. `ScanFiles` saves or shares it, and `ImagePdf` puts the same JPEG in a PDF.
+3. `ScanStore` keeps each page in a private file, so that they survive the end of the process.
+4. `ScanFiles` saves or shares the pages, and `ImagePdf` puts the same JPEGs in a PDF. A turned page is only compressed again when it is kept as JPEG.
 
 ## Decisions
 

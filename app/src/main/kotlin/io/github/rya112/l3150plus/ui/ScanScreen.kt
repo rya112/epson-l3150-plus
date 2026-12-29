@@ -6,6 +6,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -34,6 +36,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -43,6 +46,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.rya112.l3150plus.R
 import io.github.rya112.l3150plus.ScanProblem
@@ -54,32 +58,30 @@ import io.github.rya112.l3150plus.scan.ScanFormat
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 
+/** What would lose a page that was not kept, while the user is asked about it. */
+private enum class Loss { LEAVE, REPLACE, REMOVE }
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ScanScreen(state: ScanUiState, model: ScanViewModel, onHelp: () -> Unit) {
     val working = state.stage != ScanStage.READY
-    // Which of the two would lose the page, while the user is asked about it.
-    var leaving by rememberSaveable { mutableStateOf(false) }
-    var replacing by rememberSaveable { mutableStateOf(false) }
-    val unsaved = state.preview != null && !state.kept
-    val back = {
-        when {
-            working -> model.cancel()
-            unsaved -> leaving = true
-            else -> model.close()
+    var asking by rememberSaveable { mutableStateOf<Loss?>(null) }
+    val act: (Loss) -> Unit = { loss ->
+        when (loss) {
+            Loss.LEAVE -> model.close()
+            Loss.REPLACE -> state.page?.let(model::scan)
+            Loss.REMOVE -> state.page?.let(model::remove)
         }
     }
+    val request: (Loss) -> Unit = { loss ->
+        val loses = if (loss == Loss.LEAVE) state.pages.any { !it.kept } else state.page?.kept == false
+        if (loses) asking = loss else act(loss)
+    }
+    val back = { if (working) model.cancel() else request(Loss.LEAVE) }
     BackHandler(onBack = back)
     if (working) KeepScreenOn()
-    if (leaving || replacing) {
-        DiscardDialog(
-            onDiscard = {
-                if (leaving) model.close() else model.scan()
-                leaving = false
-                replacing = false
-            },
-            onKeep = { leaving = false; replacing = false },
-        )
+    asking?.let { loss ->
+        DiscardDialog(all = loss == Loss.LEAVE && state.pages.size > 1, onDiscard = { asking = null; act(loss) }, onKeep = { asking = null })
     }
     Scaffold(
         topBar = {
@@ -97,18 +99,48 @@ fun ScanScreen(state: ScanUiState, model: ScanViewModel, onHelp: () -> Unit) {
                 Progress(state, model)
             } else {
                 state.problem?.let { Problem(it, onHelp) }
-                if (state.preview != null) Result(state, model)
-                Setup(state, model) { if (unsaved) replacing = true else model.scan() }
+                state.page?.let { page ->
+                    PageView(state, model, onTurn = { model.turn(page) }, onRequest = request)
+                    Keep(state, model)
+                }
+                Setup(state, model)
             }
         }
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Setup(state: ScanUiState, model: ScanViewModel, onScan: () -> Unit) {
-    val again = state.preview != null
-    Section(stringResource(if (again) R.string.scan_again else R.string.scan_new)) {
-        if (!again) Hint(stringResource(R.string.scan_hint))
+private fun PageView(state: ScanUiState, model: ScanViewModel, onTurn: () -> Unit, onRequest: (Loss) -> Unit) {
+    val count = state.pages.size
+    val position = stringResource(R.string.scan_position, state.shown + 1, count)
+    state.preview?.let { preview ->
+        Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainer) {
+            Image(
+                preview.asImageBitmap(), position,
+                Modifier.fillMaxWidth().heightIn(max = 480.dp).padding(8.dp), contentScale = ContentScale.Fit,
+            )
+        }
+    }
+    if (count > 1) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            TextButton({ model.show(state.shown - 1) }, enabled = state.shown > 0) { Text(stringResource(R.string.scan_previous)) }
+            Text(position, Modifier.weight(1f), textAlign = TextAlign.Center, style = MaterialTheme.typography.titleMedium)
+            TextButton({ model.show(state.shown + 1) }, enabled = state.shown < count - 1) { Text(stringResource(R.string.scan_next)) }
+        }
+    }
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        OutlinedButton(onTurn) { Text(stringResource(R.string.scan_turn)) }
+        OutlinedButton({ onRequest(Loss.REPLACE) }) { Text(stringResource(R.string.scan_again)) }
+        OutlinedButton({ onRequest(Loss.REMOVE) }) { Text(stringResource(R.string.scan_remove)) }
+    }
+}
+
+@Composable
+private fun Setup(state: ScanUiState, model: ScanViewModel) {
+    val first = state.pages.isEmpty()
+    Section(stringResource(if (first) R.string.scan_new else R.string.scan_more)) {
+        if (first) Hint(stringResource(R.string.scan_hint))
         Choices(
             listOf(ScanColor.COLOR to stringResource(R.string.scan_color), ScanColor.GRAY to stringResource(R.string.grayscale)),
             state.settings.color,
@@ -117,10 +149,8 @@ private fun Setup(state: ScanUiState, model: ScanViewModel, onScan: () -> Unit) 
             listOf(300 to stringResource(R.string.scan_dpi, 300), 100 to stringResource(R.string.scan_dpi, 100)), state.settings.dpi,
         ) { model.setSettings(state.settings.copy(dpi = it)) }
         Hint(stringResource(R.string.scan_dpi_hint))
-        if (again) {
-            OutlinedButton(onScan, Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text(stringResource(R.string.scan_again)) }
-        } else {
-            Button(onScan, Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text(stringResource(R.string.scan)) }
+        Button({ model.scan() }, Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+            Text(stringResource(if (first) R.string.scan else R.string.scan_add))
         }
     }
 }
@@ -145,6 +175,7 @@ private fun Problem(problem: ScanProblem, onHelp: () -> Unit) {
         ScanProblem.BUSY -> R.string.scan_busy
         ScanProblem.REFUSED -> R.string.scan_refused
         ScanProblem.CONNECTION -> R.string.scan_connection
+        ScanProblem.STORAGE -> R.string.scan_storage
     }
     Column(Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
         Text(stringResource(text), color = MaterialTheme.colorScheme.error)
@@ -155,7 +186,7 @@ private fun Problem(problem: ScanProblem, onHelp: () -> Unit) {
 }
 
 @Composable
-private fun Result(state: ScanUiState, model: ScanViewModel) {
+private fun Keep(state: ScanUiState, model: ScanViewModel) {
     val context = LocalContext.current
     val template = stringResource(R.string.scan_name)
     // Two launchers, because the type of the file is fixed when each one is made.
@@ -167,16 +198,11 @@ private fun Result(state: ScanUiState, model: ScanViewModel) {
     }
     fun name() = template.format(LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH.mm.ss")))
 
-    state.preview?.let { preview ->
-        Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainer) {
-            Image(
-                preview.asImageBitmap(), stringResource(R.string.scan_preview),
-                Modifier.fillMaxWidth().heightIn(max = 480.dp).padding(8.dp), contentScale = ContentScale.Fit,
-            )
-        }
-    }
-    Section(stringResource(R.string.scan_keep)) {
+    Section(stringResource(if (state.pages.size > 1) R.string.scan_keep_pages else R.string.scan_keep)) {
         Choices(listOf(ScanFormat.PDF to "PDF", ScanFormat.JPEG to "JPEG"), state.format, model::setFormat)
+        if (state.pages.size > 1) {
+            Hint(stringResource(if (state.format == ScanFormat.PDF) R.string.scan_pdf_hint else R.string.scan_jpeg_hint))
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Button(
                 { (if (state.format == ScanFormat.PDF) savePdf else saveJpeg).launch("${name()}.${state.format.extension}") },
@@ -192,11 +218,11 @@ private fun Result(state: ScanUiState, model: ScanViewModel) {
 }
 
 @Composable
-private fun DiscardDialog(onDiscard: () -> Unit, onKeep: () -> Unit) {
+private fun DiscardDialog(all: Boolean, onDiscard: () -> Unit, onKeep: () -> Unit) {
     AlertDialog(
         onDismissRequest = onKeep,
-        title = { Text(stringResource(R.string.scan_discard_title)) },
-        text = { Text(stringResource(R.string.scan_discard_text)) },
+        title = { Text(stringResource(if (all) R.string.scan_discard_all_title else R.string.scan_discard_title)) },
+        text = { Text(stringResource(if (all) R.string.scan_discard_all_text else R.string.scan_discard_text)) },
         confirmButton = { TextButton(onDiscard) { Text(stringResource(R.string.scan_discard)) } },
         dismissButton = { TextButton(onKeep) { Text(stringResource(R.string.back)) } },
     )

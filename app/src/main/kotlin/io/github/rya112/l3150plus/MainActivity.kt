@@ -40,6 +40,7 @@ class MainActivity : ComponentActivity() {
                 IntentCompat.getParcelableArrayListExtra(intent, Intent.EXTRA_STREAM, Uri::class.java).orEmpty()
             else -> emptyList()
         }
+        if (uris.isNotEmpty()) scanModel.hide()
         model.open(uris)
     }
 }

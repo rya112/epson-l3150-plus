@@ -383,7 +383,9 @@ class PrintEngineTest {
         holdFirstSide(gate)
         start()
         awaitOutput(Output.BUSY)
-        assertEquals(false, assertIs<PrintState.Printing>(engine.state.value).connecting)
+        // The status is asked before connecting, so the notice may come first.
+        awaitTrue("connected") { (engine.state.value as? PrintState.Printing)?.connecting == false }
+        awaitOutput(Output.BUSY)
         gate.countDown()
         await<PrintState.WaitingForPaper>()
         awaitOutput(Output.COMING_OUT)

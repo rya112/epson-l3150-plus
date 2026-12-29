@@ -212,10 +212,11 @@ class ImagePdfTest {
     @Test
     fun keepsTheImagesAndTheirSizeOnPaper() {
         val out = ByteArrayOutputStream()
-        ImagePdf.write(listOf(jpeg(), jpeg(components = 1)), 300, out)
+        ImagePdf.write(listOf(PdfPage(300) { jpeg() }, PdfPage(100, turns = 1) { jpeg(components = 1) }), out)
         val pdf = String(out.toByteArray(), Charsets.ISO_8859_1)
         assertTrue("/Count 2 /Kids [3 0 R 6 0 R]" in pdf)
-        assertTrue("/MediaBox [0 0 610.56 840.96]" in pdf)
+        assertTrue("/MediaBox [0 0 610.56 840.96] /Rotate 0 " in pdf)
+        assertTrue("/MediaBox [0 0 1831.68 2522.88] /Rotate 90 " in pdf)
         assertTrue("/DeviceRGB" in pdf && "/DeviceGray" in pdf)
         assertTrue(String(jpeg(), Charsets.ISO_8859_1) in pdf)
     }
@@ -223,7 +224,7 @@ class ImagePdfTest {
     @Test
     fun theTableOfContentsPointsAtEachObject() {
         val out = ByteArrayOutputStream()
-        ImagePdf.write(listOf(jpeg(), jpeg()), 100, out)
+        ImagePdf.write(List(2) { PdfPage(100) { jpeg() } }, out)
         val pdf = String(out.toByteArray(), Charsets.ISO_8859_1)
         val table = pdf.substringAfterLast("startxref\n").substringBefore("\n").toInt()
         assertTrue(pdf.startsWith("xref\n0 9\n", table))

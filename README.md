@@ -32,7 +32,7 @@ Get the APK from the [latest release](https://github.com/rya112/epson-l3150-plus
 - Tells when the printer is out of paper and, over Wi-Fi, when it has stopped
 - Continues from the right sheet after a jam or a dropped connection, or after Android closes the app
 - Help section that checks the connection and walks through the fix, including a changed Wi-Fi password, and through poor print quality
-- Scans a page over Wi-Fi, in color or shades of gray, and saves or shares it as PDF or JPEG
+- Scans over Wi-Fi, in color or shades of gray, and saves or shares several pages as one PDF, or a page as JPEG
 - Starts the nozzle check and the cleaning of the print head
 - Developer mode with a print log: tap the version on the first screen 5 times
 - English and Brazilian Portuguese
@@ -58,7 +58,7 @@ An app cannot fix a weak signal. The L3150 only uses 2.4 GHz Wi-Fi.
 - There is no analytics and no server.
 - The print log only exists in developer mode and stays on the phone. It never holds the name or content of a document.
 - Documents are copied to private storage and deleted when closed, or the next time the app starts. The copy of an interrupted job is kept so that you can continue it. It is deleted when the job ends or is discarded, or the first time the app starts after 24 hours.
-- A scanned page stays in memory until you save or share it. Sharing makes a copy that only the app you choose can read. It is deleted the next time the app starts.
+- Scanned pages stay in private storage and are deleted when you leave the scan screen. If the app is closed on that screen, they come back for up to 24 hours. Sharing makes a copy that only the app you choose can read. It is deleted the next time the app starts.
 - Data travels unencrypted on the local network, for printing and for scanning. Avoid untrusted networks.
 
 ## Building

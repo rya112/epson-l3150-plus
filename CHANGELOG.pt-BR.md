@@ -2,6 +2,10 @@
 
 [English](CHANGELOG.md)
 
+## 0.12.0
+
+- Várias páginas digitalizadas em um único PDF. As páginas podem ser giradas, digitalizadas de novo ou removidas, e voltam se o app for fechado
+
 ## 0.11.0
 
 - Digitalização por Wi-Fi: uma página do vidro, colorida ou em tons de cinza, em 300 ou 100 dpi, salva ou compartilhada em PDF ou JPEG
